@@ -417,6 +417,27 @@ body{font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFo
 .wl-card:hover .mb-acts,.wl-card:focus-within .mb-acts{opacity:1}
 .wl-media{position:relative;display:block;background:#eef0f3;cursor:pointer}
 .wl-media img{display:block;width:100%;max-height:280px;object-fit:cover}
+/* 파일 메모 (PDF·문서) */
+.wl-media.wl-filemedia{background:#f4f6fa}
+.wl-file{display:flex;align-items:center;gap:10px;padding:12px;background:#f4f6fa;min-width:0}
+.wl-file-ico{flex:none;width:40px;height:40px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px #e4e7ea;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1}
+.wl-file-in{min-width:0;flex:1}
+.wl-file-n{font-size:13px;font-weight:700;color:#172b4d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-file-m{font-size:11.5px;color:#5e6c84;margin-top:2px}
+.wl-file-go{flex:none;font-size:11.5px;font-weight:800;color:#0052cc;white-space:nowrap}
+.wc-prev .wl-file{background:#fff}
+.wc-prev .wl-file-m{font-size:12px}
+.wv-file{display:flex;align-items:flex-start;gap:14px;padding:16px 20px;background:#f4f6fa;border-bottom:1px solid #e4e7ea}
+.wv-file .wl-file-ico{width:52px;height:52px;border-radius:13px;font-size:26px}
+.wv-file-body{min-width:0;flex:1}
+.wv-file-n{font-size:15px;font-weight:800;color:#172b4d;word-break:break-all;line-height:1.35}
+.wv-file-m{font-size:12.5px;color:#5e6c84;margin-top:3px}
+.wv-file-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.wv-file-btns a{font-size:12.5px;font-weight:800;text-decoration:none;padding:8px 13px;border-radius:9px;background:#0052cc;color:#fff}
+.wv-file-btns a.ghost{background:#fff;color:#0052cc;box-shadow:inset 0 0 0 1.5px #c7d1e0}
+.wv-file-btns a:hover{filter:brightness(.95)}
+.mmn-doc{height:100%;display:flex;align-items:center;justify-content:center;font-size:30px;background:#eef0f3}
+.wc-box.wc-drop{outline:2.5px dashed #0052cc;outline-offset:-6px}
 .wl-yt{background:#1f1f1f;aspect-ratio:16/9}
 .wl-yt img{width:100%;height:100%;object-fit:cover;display:block;max-height:none}
 .wl-yt iframe{width:100%;height:100%;border:0;display:block}
@@ -4504,9 +4525,10 @@ function renderMemos(){
       // 사진·유튜브·링크: 왼쪽 위 작은 썸네일 + 제목 (시안 ⑤-③)
       let th='';const y=k==='youtube'?ytId(m.url):'';const pi=m.preview&&m.preview.img;
       if(k==='photo'&&m.fileId)th=`<img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(m.fileId)}&sz=w400" alt="">`;
+      else if(k==='file')th=`<div class="mmn-doc">${memoFileIcon(m.fileName,m.mimeType)}</div>`;
       else if(y)th=`<img src="https://i.ytimg.com/vi/${y}/mqdefault.jpg" alt=""><span class="mmn-play" aria-hidden="true">▶</span>`;
       else if(k==='link'&&pi&&wallIsUrl(pi))th=`<img src="${esc(pi)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">`;
-      const sub=(k==='photo'?'🖼️ 사진':k==='youtube'?'▶️ 유튜브':'🔗 '+((m.preview&&m.preview.site)||wallHost(m.url)))+((m.tags||[]).length?' · '+m.tags.map(t=>'#'+t).join(' '):'');
+      const sub=(k==='photo'?'🖼️ 사진':k==='file'?`📎 ${[memoFileKind(m.fileName,m.mimeType),m.fileSize?fmtBytes(m.fileSize):''].filter(Boolean).join(' · ')}`:k==='youtube'?'▶️ 유튜브':'🔗 '+((m.preview&&m.preview.site)||wallHost(m.url)))+((m.tags||[]).length?' · '+m.tags.map(t=>'#'+t).join(' '):'');
       const rb=((m.title||(m.preview&&m.preview.title))&&m.text)?m.text.trim().replace(/\n[ \t]*\n+/g,'\n'):''; // 제목이 따로 있으면 본문도 보여 줌 (빈 줄은 접어서)
       n.classList.add('mmn-rich');
       n.innerHTML=`${m.pin?'<span class="mmn-pin" title="꼭 띄우기">🔔</span>':''}${th?`<div class="mmn-img">${th}</div>`:''}<div class="mmn-t">${esc(memoLabel(m))}</div>${rb?`<div class="mmn-rb">${esc(rb)}</div>`:`<div class="mmn-sub">${esc(sub)}</div>`}`;
@@ -4562,9 +4584,9 @@ async function deleteMemo(id){
 }
 
 // ── 담벼락 (패들렛처럼 직접 만든 것 — 패들렛 서비스는 쓰지 않음) ──
-//  칸 4개(고객·공부·성당·아이디어)에 글·링크·유튜브·사진을 붙입니다.
-//  글·태그·색·링크는 데이터 파일(state.memos)에, 사진은 드라이브 "MyWorklist_담벼락" 폴더에 저장.
-//  메모 한 장: {id,sec,kind:'text'|'link'|'youtube'|'photo',title,text,tags,url,preview:{title,desc,img,site},fileId,color,archived}
+//  칸 4개(고객·공부·성당·아이디어)에 글·링크·유튜브·사진·파일을 붙입니다.
+//  글·태그·색·링크는 데이터 파일(state.memos)에, 사진·파일은 드라이브 "MyWorklist_메모" 폴더에 저장.
+//  메모 한 장: {id,sec,kind:'text'|'link'|'youtube'|'photo'|'file',title,text,tags,url,preview:{title,desc,img,site},fileId,fileName,mimeType,fileSize,color,archived}
 const WALL_SECS_DEF=[{id:'cust',name:'고객',ico:'👥'},{id:'study',name:'공부',ico:'📚'},{id:'church',name:'성당',ico:'⛪'},{id:'idea',name:'아이디어',ico:'💡'}];
 const WALL_GEN={id:'gen',name:'일반',ico:'📝'};
 function wallSecs(){if(!Array.isArray(state.wallSecs)||!state.wallSecs.length)state.wallSecs=WALL_SECS_DEF.map(x=>({...x}));if(!state.wallSecs.some(x=>x.id==='gen'))state.wallSecs.unshift({...WALL_GEN});return state.wallSecs;}
@@ -4573,8 +4595,8 @@ function memoSec(m){const ss=wallSecs();if(m&&ss.some(x=>x.id===m.sec))return m.
 function ytId(u){const m=String(u||'').match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);return m?m[1]:'';}
 function wallHost(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return '';}}
 const wallIsUrl=u=>/^https?:\/\/[^\s<>"']+$/i.test(String(u||'').trim());
-function memoLabel(m){return String((m&&(m.title||m.text||(m.preview&&m.preview.title)||m.url))||(m&&m.kind==='photo'?'사진':'')||'');}
-const WALL_KIND_ICO={link:'🔗',youtube:'▶️',photo:'🖼️'};
+function memoLabel(m){return String((m&&(m.title||m.text||(m.preview&&m.preview.title)||m.url||(m.kind==='file'&&m.fileName)))||(m&&(m.kind==='photo'?'사진':m.kind==='file'?'파일':''))||'');}
+const WALL_KIND_ICO={link:'🔗',youtube:'▶️',photo:'🖼️',file:'📎'};
 // 링크 미리보기 — 유튜브는 noembed, 그 밖의 주소는 microlink 에서 제목·대표 사진을 받아와요 (실패하면 주소만 보여요)
 async function wallFetchPreview(url){
   const yt=ytId(url);
@@ -4609,7 +4631,7 @@ function openMemoList(focusId){
   wallFocusId=focusId||null;
   const d=document.createElement('div');d.id='__memolist';
   d.style.cssText='position:fixed;inset:0;background:rgba(9,30,66,.5);z-index:390;display:flex;align-items:center;justify-content:center;padding:16px';
-  const types=[['','전체'],['text','📝 글'],['link','🔗 링크'],['photo','🖼️ 사진'],['youtube','▶️ 영상']];
+  const types=[['','전체'],['text','📝 글'],['link','🔗 링크'],['photo','🖼️ 사진'],['file','📎 파일'],['youtube','▶️ 영상']];
   d.innerHTML=`<div class="mb-panel wl-panel" role="dialog" aria-label="메모판">
     <div class="mb-head">
       <div class="mb-title">📝 메모판</div>
@@ -4642,7 +4664,7 @@ function wallFiltered(){
   let list=ensureMemos().filter(m=>!!m.archived===memoBoardArchive);
   if(wallType)list=list.filter(m=>(m.kind||'text')===wallType);
   if(memoTagFilter)list=list.filter(m=>(m.tags||[]).includes(memoTagFilter));
-  if(term)list=list.filter(m=>[m.text,m.title,m.url,m.preview&&m.preview.title].concat(m.tags||[]).some(v=>String(v||'').toLowerCase().includes(term)));
+  if(term)list=list.filter(m=>[m.text,m.title,m.url,m.fileName,m.preview&&m.preview.title].concat(m.tags||[]).some(v=>String(v||'').toLowerCase().includes(term)));
   return list;
 }
 function renderMemoList(){
@@ -4691,6 +4713,7 @@ function wallCardEl(m){
   const p=m.preview||{};
   let media='';
   if(k==='photo'&&m.fileId)media=`<div class="wl-media wl-photo" title="크게 보기"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(m.fileId)}&sz=w800" alt="${esc(m.title||'사진')}"></div>`;
+  else if(k==='file')media=`<div class="wl-media wl-filemedia" title="눌러서 열기">${memoFileCardHtml(m,'card')}</div>`;
   else if(k==='youtube'){const y=ytId(m.url);if(y)media=`<div class="wl-media wl-yt" data-yt="${y}" title="여기서 바로 보기"><img src="https://i.ytimg.com/vi/${y}/hqdefault.jpg" alt=""><span class="wl-play" aria-hidden="true">▶</span></div>`;}
   else if(k==='link'&&p.img&&wallIsUrl(p.img))media=`<a class="wl-media wl-linkimg" href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(p.img)}" alt="" referrerpolicy="no-referrer"></a>`;
   const title=m.title||p.title||'';
@@ -4715,6 +4738,8 @@ function wallCardEl(m){
   if(yt)yt.addEventListener('click',()=>{if(yt.querySelector('iframe'))return;yt.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${yt.dataset.yt}?autoplay=1&rel=0" title="${esc(title||'유튜브 영상')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;el.draggable=false;});
   const ph=el.querySelector('.wl-photo');
   if(ph)ph.addEventListener('click',()=>wallPhotoBig(m.fileId,m.title));
+  const fm=el.querySelector('.wl-filemedia');
+  if(fm)fm.addEventListener('click',e=>{e.stopPropagation();memoFileOpen(m.fileId,m.fileName);});
   return el;
 }
 function wallPhotoBig(fileId,title){
@@ -4725,17 +4750,60 @@ function wallPhotoBig(fileId,title){
   document.body.appendChild(d);d.focus();
 }
 
+// ── 파일 메모 (PDF·문서 등 — 드라이브 'MyWorklist_메모' 폴더에 올리고 파일로 연결) ──
+function memoFileIcon(name,mime){
+  const n=String(name||'').toLowerCase(),t=String(mime||'').toLowerCase();
+  if(t==='application/pdf'||n.endsWith('.pdf'))return '📕';
+  if(/^image\//.test(t)||/\.(jpe?g|png|gif|webp|heic|bmp)$/.test(n))return '🖼️';
+  if(/\.(xlsx?|csv|numbers)$/.test(n)||/spreadsheet/.test(t))return '📊';
+  if(/\.(pptx?|key)$/.test(n)||/presentation/.test(t))return '📽️';
+  if(/\.(docx?|rtf|odt|txt|md|hwp|hwpx)$/.test(n)||/word|text/.test(t))return '📝';
+  if(/\.(zip|7z|rar|tar|gz)$/.test(n))return '📦';
+  if(/^audio\//.test(t)||/\.(mp3|m4a|wav|ogg)$/.test(n))return '🎵';
+  if(/^video\//.test(t)||/\.(mp4|mov|avi|mkv)$/.test(n))return '🎬';
+  return '📄';
+}
+function memoFileKind(name,mime){
+  const n=String(name||'').toLowerCase(),t=String(mime||'').toLowerCase();
+  if(t==='application/pdf'||n.endsWith('.pdf'))return 'PDF';
+  if(/\.(xlsx?|csv|numbers)$/.test(n)||/spreadsheet/.test(t))return '엑셀';
+  if(/\.(pptx?|key)$/.test(n)||/presentation/.test(t))return '프레젠테이션';
+  if(/\.(docx?|rtf|odt)$/.test(n)||/word/.test(t))return '워드';
+  if(/\.(hwp|hwpx)$/.test(n))return '한글 문서';
+  if(/\.(txt|md)$/.test(n)||/^text\//.test(t))return '텍스트';
+  if(/\.(zip|7z|rar|tar|gz)$/.test(n))return '압축 파일';
+  if(/^image\//.test(t))return '이미지';
+  if(/^audio\//.test(t))return '오디오';
+  if(/^video\//.test(t))return '동영상';
+  const ext=(n.match(/\.([a-z0-9]{1,6})$/)||[])[1];
+  return ext?ext.toUpperCase():'파일';
+}
+function memoFileCardHtml(m,mode){
+  const nm=(m&&(m.fileName||(m.file&&m.file.name)))||'파일';
+  const mt=(m&&((m.file&&m.file.type)||m.mimeType))||'';
+  const sz=(m&&((m.file&&m.file.size)||m.fileSize))||0;
+  const tail=mode==='prev'?'<span class="wl-file-go">저장하면 올라가요</span>':(mode==='saved'?'<span class="wl-file-go">드라이브에 있음</span>':(mode==='card'?'<span class="wl-file-go">열기 ›</span>':''));
+  return `<div class="wl-file"><span class="wl-file-ico">${memoFileIcon(nm,mt)}</span><div class="wl-file-in"><div class="wl-file-n">${esc(nm)}</div><div class="wl-file-m">${esc([memoFileKind(nm,mt),sz?fmtBytes(sz):''].filter(Boolean).join(' · '))}</div></div>${tail}</div>`;
+}
+function memoFileUrl(id){return id?`https://drive.google.com/file/d/${encodeURIComponent(id)}/view`:'#';}
+function memoFileDl(id){return id?`https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`:'#';}
+function memoFileOpen(id,name){
+  if(!id){showToast('📎','드라이브에 올라간 파일이 없어요.',2200);return;}
+  const w=window.open(memoFileUrl(id),'_blank','noopener');
+  if(!w)showToast('📎','새 창이 막혔어요. 브라우저의 팝업 차단을 풀고 다시 눌러 주세요.',3000);
+}
+
 // ── 붙이기 창 (시안 ④ 아이콘 타일) ──
 let wcDraft=null;
 const WC_TILES=[
-  {k:'up',name:'올리기',hint:'사진을 골라 올려요 (파일은 2단계)',svg:'<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'},
+  {k:'up',name:'올리기',hint:'사진이나 PDF·문서 등 어떤 파일이든 골라 올려요',svg:'<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>'},
   {k:'cam',name:'사진 찍기',hint:'폰 카메라로 바로 찍어요',svg:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'},
   {k:'yt',name:'유튜브',hint:'유튜브 주소를 붙이면 영상으로 보여요',svg:'<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>'},
   {k:'link',name:'링크',hint:'주소를 붙이면 미리보기 카드로 바뀌어요',svg:'<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>'},
   {k:'voice',name:'음성',hint:'음성 녹음은 2단계에서 만들어요',svg:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',soon:1},
   {k:'loc',name:'위치',hint:'위치는 2단계에서 만들어요',svg:'<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',soon:1}
 ];
-const WC_HINT0='붙일 것을 골라요 — 글은 그냥 적으면 되고, 링크·사진은 Ctrl+V 로 붙여 넣어도 돼요';
+const WC_HINT0='붙일 것을 골라요 — 글은 그냥 적으면 되고, 링크·사진·파일은 Ctrl+V 로 붙여 넣거나 끌어다 놓아도 돼요';
 const WC_DRAFT_KEY='wc_draft_v1';
 function wcDraftClear(){try{localStorage.removeItem(WC_DRAFT_KEY);}catch(_){}}
 function wcDraftSave(o){try{localStorage.setItem(WC_DRAFT_KEY,JSON.stringify(o));}catch(_){}}
@@ -4743,8 +4811,8 @@ function wcDraftLoad(){try{const o=JSON.parse(localStorage.getItem(WC_DRAFT_KEY)
 function wallCompose(src){
   const old=document.getElementById('__wallc');if(old)old.remove();
   const isEdit=!!(src&&src.id);
-  wcDraft=isEdit?{tags:[...(src.tags||[])],id:src.id,sec:memoSec(src),kind:src.kind||'text',url:src.url||'',preview:src.preview||null,fileId:src.fileId||'',color:src.color||'',file:null,localUrl:''}
-    :{tags:[],sec:(src&&src.sec)||memoSec(null),kind:'text',url:'',preview:null,fileId:'',color:'',file:null,localUrl:''};
+  wcDraft=isEdit?{tags:[...(src.tags||[])],id:src.id,sec:memoSec(src),kind:src.kind||'text',url:src.url||'',preview:src.preview||null,fileId:src.fileId||'',fileName:src.fileName||'',mimeType:src.mimeType||'',fileSize:src.fileSize||0,color:src.color||'',file:null,localUrl:''}
+    :{tags:[],sec:(src&&src.sec)||memoSec(null),kind:'text',url:'',preview:null,fileId:'',fileName:'',mimeType:'',fileSize:0,color:'',file:null,localUrl:''};
   const secOpts=wallSecs().map(x=>`<option value="${x.id}"${x.id===wcDraft.sec?' selected':''}>${x.ico} ${esc(x.name)}</option>`).join('');
   const tiles=WC_TILES.map(t=>`<button type="button" class="wc-tile${t.soon?' soon':''}" data-k="${t.k}" aria-label="${t.name}${t.soon?' (2단계 준비 중)':''}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${t.svg}</svg><span>${t.name}</span>${t.soon?'<i>2단계</i>':''}</button>`).join('');
   const val=isEdit?(src.text||''):'';
@@ -4770,7 +4838,7 @@ function wallCompose(src){
       <div class="wc-foot"><span>색</span><span class="wc-dots"></span><span class="wc-tip">Ctrl+Enter 저장</span></div>
     </div>
     <div class="wc-btns"><button type="button" class="wc-cancel" id="__wc-cancel">취소</button><button type="button" class="wc-go" id="__wc-go">저장</button></div>
-    <input type="file" id="__wc-file" accept="image/*" hidden><input type="file" id="__wc-cam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="__wc-file" hidden><input type="file" id="__wc-cam" accept="image/*" capture="environment" hidden>
   </div>`;
   document.body.appendChild(d);
   const close=()=>{if(wcDraft&&wcDraft.localUrl)URL.revokeObjectURL(wcDraft.localUrl);wcDraft=null;d.remove();};
@@ -4822,20 +4890,26 @@ function wallCompose(src){
       else{urlRow.hidden=false;urlIn.placeholder=t.k==='yt'?'유튜브 주소를 붙여 넣으세요 (https://youtu.be/…)':'주소를 붙여 넣으세요 (https://…)';urlIn.focus();}
     });
   });
-  const onFile=inp=>inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.value='';if(f)wcSetPhoto(f);});
+  const onFile=inp=>inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];inp.value='';if(f)wcSetFile(f);});
   onFile(d.querySelector('#__wc-file'));onFile(d.querySelector('#__wc-cam'));
   const urlOk=()=>{const u=urlIn.value.trim();if(!wallIsUrl(u)){showToast('🔗','https:// 로 시작하는 주소를 넣어 주세요.',2000);urlIn.focus();return;}urlIn.value='';urlRow.hidden=true;wcSetUrl(u);};
   d.querySelector('#__wc-urlok').addEventListener('click',urlOk);
   urlIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();urlOk();}});
-  // 붙여넣기: 사진이면 사진으로, 주소 하나면 링크·유튜브로
+  // 붙여넣기: 사진이면 사진으로, 다른 파일이면 파일로, 주소 하나면 링크·유튜브로
   d.addEventListener('paste',e=>{
     const cd=e.clipboardData;if(!cd)return;
-    const img=[...(cd.items||[])].find(it=>it.kind==='file'&&/^image\//.test(it.type));
-    if(img){const f=img.getAsFile();if(f){e.preventDefault();wcSetPhoto(f);}return;}
+    const fit=[...(cd.items||[])].find(it=>it.kind==='file');
+    if(fit){const f=fit.getAsFile();if(f){e.preventDefault();wcSetFile(f);}return;}
     if(e.target===urlIn)return;
     const t=(cd.getData('text')||'').trim();
     if(wallIsUrl(t)&&wcDraft&&wcDraft.kind==='text'){e.preventDefault();wcSetUrl(t);}
   });
+  // 끌어다 놓기: 창 안에 파일을 떨어뜨려도 올라가요
+  const wcBox=d.querySelector('.wc-box');
+  const hasFiles=e=>{const dt=e.dataTransfer;return !!(dt&&[...((dt.types)||[])].includes('Files'));};
+  ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';wcBox.classList.add('wc-drop');}));
+  d.addEventListener('dragleave',e=>{if(!d.contains(e.relatedTarget))wcBox.classList.remove('wc-drop');});
+  d.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();wcBox.classList.remove('wc-drop');const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)wcSetFile(f);});
   d.querySelector('#__wc-go').addEventListener('click',wcSave);
   d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeAsk();}if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();wcSave();}});
   const tagIn=d.querySelector('#__wc-tagin');
@@ -4857,9 +4931,19 @@ function wcRenderDots(){
   w.querySelectorAll('[data-set]').forEach(b=>b.addEventListener('click',()=>{wcDraft.color=b.dataset.set;wcRenderDots();}));
   const box=document.querySelector('#__wallc .wc-box');if(box)box.style.setProperty('--wc-bg',ck==='white'?'#fff':MEMO_COLORS[ck].bg);
 }
+const WC_FILE_MAX=50*1024*1024;
+function wcSetFile(f){
+  if(!wcDraft||!f)return;
+  if(/^image\//.test(f.type||''))return wcSetPhoto(f);
+  if(f.size>WC_FILE_MAX){showToast('⚠️',`파일이 너무 커요 (${fmtBytes(WC_FILE_MAX)}까지).`,2600);return;}
+  if(wcDraft.localUrl)URL.revokeObjectURL(wcDraft.localUrl);
+  Object.assign(wcDraft,{kind:'file',file:f,localUrl:'',url:'',preview:null,fileId:'',fileName:f.name||'파일',mimeType:f.type||'',fileSize:f.size||0});
+  wcRenderDots();wcRenderPrev();
+  showToast('📎',`"${f.name||'파일'}"을(를) 붙였어요. 저장하면 드라이브에 올라가요.`,2400);
+}
 function wcSetPhoto(f){
   if(!wcDraft)return;
-  if(!/^image\//.test(f.type)){showToast('🖼️','1단계에서는 사진만 올릴 수 있어요. (파일은 2단계)',2400);return;}
+  if(!/^image\//.test(f.type))return wcSetFile(f);
   if(f.size>20*1024*1024){showToast('⚠️','사진이 너무 커요 (20MB까지).',2400);return;}
   if(wcDraft.localUrl)URL.revokeObjectURL(wcDraft.localUrl);
   Object.assign(wcDraft,{kind:'photo',file:f,localUrl:URL.createObjectURL(f),url:'',preview:null,fileId:''});
@@ -4881,11 +4965,12 @@ function wcRenderPrev(){
   const d=wcDraft,p=d.preview||{};
   let h='';
   if(d.kind==='photo'){const src=d.localUrl||(d.fileId?`https://drive.google.com/thumbnail?id=${encodeURIComponent(d.fileId)}&sz=w800`:'');h=`<img src="${src}" alt="붙일 사진">`;}
+  else if(d.kind==='file'){h=memoFileCardHtml(d,d.file?'prev':(d.fileId?'saved':'prev'));}
   else if(d.kind==='youtube'){const y=ytId(d.url);h=`<div class="wl-yt" style="position:relative"><img src="https://i.ytimg.com/vi/${y}/hqdefault.jpg" alt=""><span class="wl-play" aria-hidden="true">▶</span></div><div class="wl-in"><div class="wl-t">${p.loading?'영상 이름을 찾는 중…':esc(p.title||'유튜브 영상')}</div><div class="wl-site">▶ 유튜브</div></div>`;}
   else if(d.kind==='link'){h=`${p.img&&wallIsUrl(p.img)?`<img src="${esc(p.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<div class="wl-in"><div class="wl-t">${p.loading?'미리보기를 만드는 중…':esc(p.title||wallHost(d.url))}</div>${p.desc?`<div class="wl-x">${esc(p.desc)}</div>`:''}<div class="wl-site">🔗 ${esc(p.site||wallHost(d.url))}</div></div>`;}
   if(!h){w.innerHTML='';return;}
   w.innerHTML=h+`<button type="button" class="wc-prev-x" aria-label="붙인 것 빼기" title="빼기">✕</button>`;
-  w.querySelector('.wc-prev-x').addEventListener('click',()=>{if(d.localUrl)URL.revokeObjectURL(d.localUrl);Object.assign(d,{kind:'text',url:'',preview:null,file:null,localUrl:'',fileId:''});document.querySelectorAll('#__wallc .wc-tile').forEach(b=>b.classList.remove('on'));wcRenderDots();wcRenderPrev();});
+  w.querySelector('.wc-prev-x').addEventListener('click',()=>{if(d.localUrl)URL.revokeObjectURL(d.localUrl);Object.assign(d,{kind:'text',url:'',preview:null,file:null,localUrl:'',fileId:'',fileName:'',mimeType:'',fileSize:0});document.querySelectorAll('#__wallc .wc-tile').forEach(b=>b.classList.remove('on'));wcRenderDots();wcRenderPrev();});
 }
 async function wcSave(){
   const d=wcDraft;if(!d)return;
@@ -4897,16 +4982,19 @@ async function wcSave(){
   let title=box.querySelector('#__wc-title').value.trim();
   if(d.kind==='text'&&!text&&!title&&!tags.length){showToast('✏️','내용을 적거나, 붙일 것을 골라 주세요.',1800);return;}
   let fileId=d.fileId;
-  if(d.kind==='photo'&&d.file){
-    go.disabled=true;go.textContent='사진 올리는 중…';
+  if((d.kind==='photo'||d.kind==='file')&&d.file){
+    go.disabled=true;go.textContent=d.kind==='file'?'파일 올리는 중…':'사진 올리는 중…';
     try{
       const token=await ensureDriveToken();
       const folder=await wallFolder(token);
-      const ext=((d.file.type||'image/png').split('/')[1]||'png').replace('jpeg','jpg').replace(/[^\w]/g,'');
-      const nm=(d.file.name&&!/^image\.\w+$/.test(d.file.name))?d.file.name:`메모_${localDateStr(new Date())}_${String(Date.now()).slice(-5)}.${ext}`;
-      const r=await uploadFileToDrive(new File([d.file],nm,{type:d.file.type}),token,folder);
+      let nm=d.file.name||'';
+      if(!nm||/^(image|file)\.\w+$/.test(nm)){
+        const ext=((d.file.type||'image/png').split('/')[1]||'bin').replace('jpeg','jpg').replace(/[^\w]/g,'');
+        nm=`메모_${localDateStr(new Date())}_${String(Date.now()).slice(-5)}.${ext}`;
+      }
+      const r=await uploadFileToDrive(new File([d.file],nm,{type:d.file.type||'application/octet-stream'}),token,folder);
       fileId=r.id;
-    }catch(e){console.error(e);go.disabled=false;go.textContent='저장';showToast('⚠️','사진을 드라이브에 올리지 못했어요. 드라이브 연결을 확인해 주세요.',3200);return;}
+    }catch(e){console.error(e);go.disabled=false;go.textContent='저장';showToast('⚠️',(d.kind==='file'?'파일':'사진')+'을 드라이브에 올리지 못했어요. 드라이브 연결을 확인해 주세요.',3200);return;}
     if(!wcDraft||!document.getElementById('__wallc'))return;
   }
   const pinOn=box.querySelector('#__wc-pinon').checked;
@@ -4914,14 +5002,19 @@ async function wcSave(){
   const pinTime=box.querySelector('#__wc-time').value||'';
   const pinCal=box.querySelector('#__wc-pincal').checked;
   const pv=d.preview&&!d.preview.loading?d.preview:null;
-  const rec={sec:box.querySelector('#__wc-sec').value,kind:d.kind,title,text,tags,url:(d.kind==='link'||d.kind==='youtube')?d.url:'',preview:(d.kind==='link'||d.kind==='youtube')?pv:null,fileId:d.kind==='photo'?fileId:'',color:d.color};
+  const rec={sec:box.querySelector('#__wc-sec').value,kind:d.kind,title,text,tags,url:(d.kind==='link'||d.kind==='youtube')?d.url:'',preview:(d.kind==='link'||d.kind==='youtube')?pv:null,fileId:(d.kind==='photo'||d.kind==='file')?fileId:'',color:d.color};
+  if(d.kind==='file'){
+    rec.fileName=(d.file&&d.file.name)||d.fileName||'파일';
+    rec.mimeType=(d.file&&d.file.type)||d.mimeType||'';
+    rec.fileSize=(d.file&&d.file.size)||d.fileSize||0;
+  }
   Object.keys(rec).forEach(k=>{if(rec[k]===''||rec[k]===null)delete rec[k];});
   if(rec.kind==='text')delete rec.kind;
   if(pinOn){rec.pin=true;rec.due=pinDue;if(pinTime)rec.dueTime=pinTime;rec.pinCal=pinCal;}
   const now=Date.now();let saved=null;
   if(d.id){
     const m=ensureMemos().find(x=>x.id===d.id);
-    if(m){['kind','title','url','preview','fileId','color','pin','due','dueTime','pinCal','snooze'].forEach(k=>delete m[k]);Object.assign(m,rec,{text:rec.text||'',updated:now});saved=m;}
+    if(m){['kind','title','url','preview','fileId','fileName','mimeType','fileSize','color','pin','due','dueTime','pinCal','snooze'].forEach(k=>delete m[k]);Object.assign(m,rec,{text:rec.text||'',updated:now});saved=m;}
   }else{
     saved={id:uid(),...rec,text:rec.text||'',tags:rec.tags||[],created:now,updated:now};
     ensureMemos().unshift(saved);
@@ -5096,6 +5189,7 @@ function wallView(id){
   const colored=k==='text'||(m.color&&m.color!=='white');
   let media='';
   if(k==='photo'&&m.fileId)media=`<div class="wv-media wl-photo" title="크게 보기"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(m.fileId)}&sz=w1200" alt="${esc(m.title||'사진')}"></div>`;
+  else if(k==='file'){const fn=m.fileName||'파일';media=`<div class="wv-file"><span class="wl-file-ico">${memoFileIcon(fn,m.mimeType)}</span><div class="wv-file-body"><div class="wv-file-n">${esc(fn)}</div><div class="wv-file-m">${esc([memoFileKind(fn,m.mimeType),m.fileSize?fmtBytes(m.fileSize):''].filter(Boolean).join(' · '))}</div><div class="wv-file-btns">${m.fileId?`<a href="${memoFileUrl(m.fileId)}" target="_blank" rel="noopener" data-file-open="1">📂 열기</a><a class="ghost" href="${memoFileDl(m.fileId)}" target="_blank" rel="noopener">⬇️ 다운로드</a>`:'<span class="wv-file-m">드라이브에 올라간 파일이 없어요</span>'}</div></div></div>`;}
   else if(k==='youtube'){const y=ytId(m.url);if(y)media=`<div class="wv-media wl-yt" data-yt="${y}" title="여기서 바로 보기"><img src="https://i.ytimg.com/vi/${y}/hqdefault.jpg" alt=""><span class="wl-play" aria-hidden="true">▶</span></div>`;}
   else if(k==='link'&&p.img&&wallIsUrl(p.img))media=`<a class="wv-media" href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(p.img)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></a>`;
   const title=m.title||p.title||'';
@@ -5212,8 +5306,12 @@ function memoToCard(id){
     const c=b&&(b.columns||[]).find(x=>x.id===cid);
     if(!c){d.remove();return;}
     const card=mkCard(memoLabel(m).split('\n')[0].slice(0,120));
-    const descLines=[m.title&&m.text?m.text:'',m.url||'',m.tags&&m.tags.length?'#'+m.tags.join(' #'):''].filter(Boolean);
+    const descLines=[m.title&&m.text?m.text:'',m.url||'',m.kind==='file'&&m.fileName?`📎 ${m.fileName}`:'',m.tags&&m.tags.length?'#'+m.tags.join(' #'):''].filter(Boolean);
     if(descLines.length)card.desc=descLines.map(esc).join('<br>');
+    if(m.kind==='file'&&m.fileId){
+      card.attachments=card.attachments||[];
+      card.attachments.push({id:uid(),name:m.fileName||'파일',type:m.mimeType||'',driveId:m.fileId,url:`https://drive.google.com/uc?export=view&id=${m.fileId}`,downloadUrl:memoFileDl(m.fileId),sizeStr:m.fileSize?fmtBytes(m.fileSize):''});
+    }
     c.cards.push(card);
     saveState();d.remove();
     showToast('✅',`"${b.title} › ${c.title}" 에 카드를 만들었어요.`,3200);
