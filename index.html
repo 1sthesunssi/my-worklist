@@ -1088,6 +1088,12 @@ a.wl-site:hover{text-decoration:underline}
 .card-star-btn:hover{transform:scale(1.2);color:#fbbf24}
 .card-star-btn.on{color:#f59e0b}
 .card.starred{border-left:4px solid #f59e0b;background:linear-gradient(to right,#ffe19a 0%,var(--card-bg) 65%);box-shadow:0 0 0 1px rgba(245,158,11,.45),0 2px 9px rgba(245,158,11,.3)}
+/* CARD PIN — 카드 맨 위 고정 */
+.card-pin-btn{position:absolute;top:6px;right:30px;background:rgba(255,255,255,.7);border:none;cursor:pointer;font-size:14px;line-height:1;color:#d1d5db;transition:color .15s,transform .12s,opacity .15s;z-index:20;padding:3px;border-radius:50%;opacity:0}
+.card:hover .card-pin-btn,.card-pin-btn.on{opacity:1}
+.card-pin-btn:hover{transform:scale(1.2)}
+.card-pin-btn.on{color:#0052cc}
+.card.pinned{border-top:3px solid #0052cc}
 /* CARD HOVER ACTIONS (편집·삭제) — hover 시 우하단 */
 .card-actions{position:absolute;bottom:7px;right:7px;display:none;gap:4px;z-index:5}
 .card:hover .card-actions{display:flex}
@@ -1129,6 +1135,8 @@ a.wl-site:hover{text-decoration:underline}
 #board.compact .card-actions{display:none!important}
 #board.compact .card-star-btn{top:50%;transform:translateY(-50%);right:6px}
 #board.compact .card-star-btn:hover{transform:translateY(-50%) scale(1.2)}
+#board.compact .card-pin-btn{top:50%;transform:translateY(-50%);right:30px}
+#board.compact .card-pin-btn:hover{transform:translateY(-50%) scale(1.2)}
 /* "폭 넓히기" 버튼 — 전체보기·간편보기 모두. 넓힌 상태는 모드별로 따로 기억(wideFull / wideCompact) */
 .col-widen-btn{display:inline-flex;align-items:center;background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:2px 6px;border-radius:4px;flex-shrink:0;line-height:1;transition:background .15s,color .15s}
 #board .column.collapsed .col-widen-btn{display:none}
@@ -5306,8 +5314,9 @@ function memoToCard(id){
     const c=b&&(b.columns||[]).find(x=>x.id===cid);
     if(!c){d.remove();return;}
     const card=mkCard(memoLabel(m).split('\n')[0].slice(0,120));
-    const descLines=[m.title&&m.text?m.text:'',m.url||'',m.kind==='file'&&m.fileName?`📎 ${m.fileName}`:'',m.tags&&m.tags.length?'#'+m.tags.join(' #'):''].filter(Boolean);
-    if(descLines.length)card.desc=descLines.map(esc).join('<br>');
+    const bodyText=(m.title&&m.text)?m.text:(!m.title&&m.text&&m.text.includes('\n'))?m.text.split('\n').slice(1).join('\n').trim():'';
+    const descLines=[bodyText?esc(bodyText).replace(/\n/g,'<br>'):'',m.url?esc(m.url):'',m.kind==='file'&&m.fileName?esc(`📎 ${m.fileName}`):'',m.tags&&m.tags.length?esc('#'+m.tags.join(' #')):''].filter(Boolean);
+    if(descLines.length)card.desc=descLines.join('<br>');
     if(m.kind==='file'&&m.fileId){
       card.attachments=card.attachments||[];
       card.attachments.push({id:uid(),name:m.fileName||'파일',type:m.mimeType||'',driveId:m.fileId,url:`https://drive.google.com/uc?export=view&id=${m.fileId}`,downloadUrl:memoFileDl(m.fileId),sizeStr:m.fileSize?fmtBytes(m.fileSize):''});
@@ -6446,6 +6455,7 @@ function renderColumn(col){
   const notDone=allCards.filter(c=>!c.done);
   const isUpcoming=col.foldUpcoming?isCardUpcoming:(()=>false);
   const activeCards=notDone.filter(c=>!isUpcoming(c));
+  activeCards.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
   const upcomingCards=notDone.filter(isUpcoming);
   const doneCards=allCards.filter(c=>c.done);
   const countEl=el.querySelector('.col-count');if(countEl){countEl.textContent=`${activeCards.length}/${doneCards.length}`;countEl.title=`진행중 ${activeCards.length}개 / 완료 ${doneCards.length}개`+(upcomingCards.length?` (예정 ${upcomingCards.length}개 접힘)`:'');}
@@ -6620,7 +6630,7 @@ function removeTouchGhost(ghost){if(ghost&&ghost.el&&ghost.el.parentNode)ghost.e
 function enableCardTouchDrag(el,card,colId){
   let timer=null,active=false,sx=0,sy=0,ghost=null;
   el.addEventListener('touchstart',e=>{
-    if(e.target.closest('.card-actions')||e.target.classList.contains('card-star-btn')||e.target.classList.contains('card-done-check'))return;
+    if(e.target.closest('.card-actions')||e.target.classList.contains('card-star-btn')||e.target.classList.contains('card-pin-btn')||e.target.classList.contains('card-done-check'))return;
     const t=e.touches[0];sx=t.clientX;sy=t.clientY;active=false;
     clearTimeout(timer);
     timer=setTimeout(()=>{
@@ -6851,7 +6861,7 @@ function renderCard(card,colId){
   const b=getBoard();const el=document.createElement('div');
   const today0=new Date();today0.setHours(0,0,0,0);
   const isToday=card.due&&!card.done&&(Math.round((new Date(card.due+'T00:00:00')-today0)/86400000)===0);
-  el.className='card'+(card.done?' done-card':isToday?' today-due':'')+(card.starred?' starred':'');
+  el.className='card'+(card.done?' done-card':isToday?' today-due':'')+(card.starred?' starred':'')+(card.pinned?' pinned':'');
   el.draggable=true;el.dataset.cardId=card.id;el.dataset.colId=colId;
   let labHtml='';if(card.labels&&card.labels.length&&b){const chips=card.labels.map(lid=>{const lbl=b.labels.find(l=>l.id===lid);return lbl?`<span class="card-label-chip" style="background:${lbl.color}">${esc(lbl.text)}</span>`:''}).join('');if(chips)labHtml=`<div class="card-labels">${chips}</div>`;}
   let startBadge='';if(card.start&&!card.done){startBadge=`<span class="card-start" title="시작: ${card.start}">🚀 ${card.start.slice(5)}</span>`;}
@@ -6874,9 +6884,10 @@ function renderCard(card,colId){
   // 카드 커버 — 이 카드에서 "카드 커버" 스위치를 끄지 않은 이상 기본으로 보여줍니다(트렐로처럼 기본 켜짐)
   const coverSrc=card.coverHidden?'':getCardCoverSrc(card);
   const coverHtml=coverSrc?`<img class="card-cover" src="${coverSrc}" alt="" loading="lazy" onerror="this.style.display='none'">`:'';
-  el.innerHTML=`${coverHtml}<button class="card-star-btn${card.starred?' on':''}" title="${card.starred?'별표 해제':'별표 표시'}">${card.starred?'★':'☆'}</button>${labHtml}<div class="card-title-row"><input type="checkbox" class="card-done-check" ${card.done?'checked':''} title="완료 토글"><span class="card-title">${esc(card.title)}</span></div>${(()=>{const ctB=contractBadgeHtml(card);return (ctB||startBadge||phoneBadge||dueBadge||clBadge||attBadge)?`<div class="card-meta">${ctB}${startBadge}${phoneBadge}${dueBadge}${clBadge}${attBadge}</div>`:'';})()}<div class="card-actions"><button class="ca-btn ca-edit" title="편집">✏️</button><button class="ca-btn ca-copy" title="카드 복사">⧉</button><button class="ca-btn ca-del" title="삭제">🗑️</button></div>`;
+  el.innerHTML=`${coverHtml}<button class="card-star-btn${card.starred?' on':''}" title="${card.starred?'별표 해제':'별표 표시'}">${card.starred?'★':'☆'}</button><button class="card-pin-btn${card.pinned?' on':''}" title="${card.pinned?'고정 해제':'리스트 맨 위에 고정'}">📌</button>${labHtml}<div class="card-title-row"><input type="checkbox" class="card-done-check" ${card.done?'checked':''} title="완료 토글"><span class="card-title">${esc(card.title)}</span></div>${(()=>{const ctB=contractBadgeHtml(card);return (ctB||startBadge||phoneBadge||dueBadge||clBadge||attBadge)?`<div class="card-meta">${ctB}${startBadge}${phoneBadge}${dueBadge}${clBadge}${attBadge}</div>`:'';})()}<div class="card-actions"><button class="ca-btn ca-edit" title="편집">✏️</button><button class="ca-btn ca-copy" title="카드 복사">⧉</button><button class="ca-btn ca-del" title="삭제">🗑️</button></div>`;
   el.querySelector('.card-done-check').addEventListener('change',e=>{e.stopPropagation();applyCardDone(card,e.target.checked);saveState();refreshCard(card.id,colId);gtaskSync(card);});
   el.querySelector('.card-star-btn').addEventListener('click',e=>{e.stopPropagation();card.starred=!card.starred;const btn=el.querySelector('.card-star-btn');btn.textContent=card.starred?'★':'☆';btn.classList.toggle('on',card.starred);el.classList.toggle('starred',card.starred);btn.title=card.starred?'중요 해제':'중요 표시';saveState();if(document.getElementById('modal-star-btn'))updateStarBtn(card);});
+  el.querySelector('.card-pin-btn').addEventListener('click',e=>{e.stopPropagation();card.pinned=!card.pinned;const btn=el.querySelector('.card-pin-btn');btn.classList.toggle('on',card.pinned);btn.title=card.pinned?'고정 해제':'리스트 맨 위에 고정';el.classList.toggle('pinned',card.pinned);saveState();renderBoard();});
   el.querySelector('.ca-edit').addEventListener('click',e=>{e.stopPropagation();openModal(card.id,colId);});
   el.querySelector('.ca-copy').addEventListener('click',e=>{
     e.stopPropagation();
@@ -6888,7 +6899,7 @@ function renderCard(card,colId){
     showToast('⧉','카드가 복사되었어요!',2500);
   });
   el.querySelector('.ca-del').addEventListener('click',async e=>{e.stopPropagation();const ok=await confirm2('카드 삭제',`"${card.title}"을 삭제할까요?`+ctDelWarn([card]));if(ok){const b=getBoard();const col=b.columns.find(c=>c.id===colId);if(col){col.cards=col.cards.filter(c=>c.id!==card.id);saveState();renderBoard();}}});
-  el.addEventListener('click',e=>{if(!e.target.closest('.card-actions')&&!e.target.classList.contains('card-star-btn')&&!e.target.classList.contains('card-done-check'))openModal(card.id,colId);});
+  el.addEventListener('click',e=>{if(!e.target.closest('.card-actions')&&!e.target.classList.contains('card-star-btn')&&!e.target.classList.contains('card-pin-btn')&&!e.target.classList.contains('card-done-check'))openModal(card.id,colId);});
   el.addEventListener('dragstart',e=>doDragStart(e,card.id,colId));el.addEventListener('dragend',doDragEnd);
   enableCardTouchDrag(el,card,colId);
   return el;
