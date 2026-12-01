@@ -1238,6 +1238,12 @@ a.wl-site:hover{text-decoration:underline}
 #modal-star-label{font-size:13px;color:#8C7A5C;white-space:nowrap;transition:color .15s}
 #modal-star-btn.on #modal-star-label{color:#A56A00;font-weight:700}
 #modal-star-btn:hover #modal-star-ico{transform:scale(1.12)}
+#modal-pin-btn{background:none;border:none;cursor:pointer;padding:2px 3px;display:flex;align-items:center;gap:7px;font-family:inherit;line-height:1}
+#modal-pin-ico{font-size:18px;opacity:.35;transition:opacity .15s}
+#modal-pin-btn.on #modal-pin-ico{opacity:1}
+#modal-pin-label{font-size:13px;color:#8C9CB0;white-space:nowrap;transition:color .15s}
+#modal-pin-btn.on #modal-pin-label{color:#0052cc;font-weight:700}
+#modal-pin-btn:hover #modal-pin-ico{opacity:.8}
 #modal-done-row.done #modal-star-label{color:#5C8C74}
 #modal-done-row.done #modal-star-ico{color:#8FBFA4}
 #modal-done-row.done #modal-star-btn.on #modal-star-ico{color:#FFB020}
@@ -2686,6 +2692,8 @@ a.wl-site:hover{text-decoration:underline}
           <label for="modal-done-chk" id="modal-done-label">완료</label>
           <span class="mdr-sep"></span>
           <button id="modal-star-btn" onclick="toggleCardStar()" title="중요 표시"><span id="modal-star-ico"></span><span id="modal-star-label">중요</span></button>
+          <span class="mdr-sep"></span>
+          <button id="modal-pin-btn" onclick="toggleCardPin()" title="고정"><span id="modal-pin-ico">📌</span><span id="modal-pin-label">고정</span></button>
           <div id="modal-toggles-right">
             <div id="modal-cover-wrap">
               <span id="modal-cover-label">카드 커버</span>
@@ -6982,6 +6990,19 @@ function toggleCardStar(){
   updateStarBtn(card);
   saveState();refreshCard(activeCardId,activeColId);
 }
+function updatePinBtn(card){
+  const btn=document.getElementById('modal-pin-btn');if(!btn)return;
+  btn.classList.toggle('on',!!card.pinned);
+  btn.title=card.pinned?'고정 해제':'리스트 맨 위에 고정';
+  const lbl=document.getElementById('modal-pin-label');
+  if(lbl)lbl.textContent=card.pinned?'고정됨':'고정';
+}
+function toggleCardPin(){
+  const card=getActiveCard();if(!card)return;
+  card.pinned=!card.pinned;
+  updatePinBtn(card);
+  saveState();refreshCard(activeCardId,activeColId);
+}
 
 // 구글 테스크 스위치 (연동은 다음 단계에서 붙입니다)
 function updateGtaskSwitch(card){
@@ -7141,7 +7162,7 @@ function openModal(cardId,colId){
   const _at=document.getElementById('modal-attach-section');
   if(_at){_at.style.display='';const _ua=document.getElementById('attach-upload-area');if(_ua)_ua.style.display='';updateDriveStatusUI();}
   document.getElementById('add-chk-form').style.display='none';document.getElementById('add-chk-btn').style.display='';document.getElementById('add-chk-input').value='';
-  updateStarBtn(card);updateGtaskSwitch(card);updateCoverSwitch(card);
+  updateStarBtn(card);updatePinBtn(card);updateGtaskSwitch(card);updateCoverSwitch(card);
   renderLabelSummary(card);document.getElementById('label-popover').classList.remove('open');
   document.getElementById('modal-overlay').classList.add('open');autoR(document.getElementById('modal-title'));
 }
