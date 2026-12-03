@@ -7131,7 +7131,7 @@ document.addEventListener('keydown',(e)=>{if(e.key==='Escape'){const sec=documen
 function showDescDisplay(html){
   const dd=document.getElementById('modal-desc-display');const btn=document.getElementById('desc-showmore');
   dd.classList.remove('expanded');
-  if(html&&html.trim()){dd.innerHTML=autoLink(html);dd.classList.remove('empty');requestAnimationFrame(()=>{btn.style.display=dd.scrollHeight>dd.clientHeight+4?'block':'none';btn.textContent='▼ 더 보기';});}
+  if(html&&html.trim()){html=html.replace(/\n/g,'<br>');dd.innerHTML=autoLink(html);dd.classList.remove('empty');requestAnimationFrame(()=>{btn.style.display=dd.scrollHeight>dd.clientHeight+4?'block':'none';btn.textContent='▼ 더 보기';});}
   else{dd.textContent='설명 추가...';dd.classList.add('empty');btn.style.display='none';}
   dd.querySelectorAll('a').forEach(a=>{a.addEventListener('click',e=>e.stopPropagation());});
   dd.querySelectorAll('.desc-card-chip:not(.dcc-missing)').forEach(chip=>{
