@@ -8539,7 +8539,7 @@ function renderQuickGrid(){
       const type=s.type||'url';
       if(type==='folder'){openFolderHandle(s.handleId);}
       else if(type==='file'){openQlFile(s.handleId);}
-      else{let url=s.url;if(url&&!/^https?:\/\//i.test(url))url='https://'+url;window.open(url,'_blank');}
+      else{let url=s.url;if(url&&!/^https?:\/\//i.test(url))url='https://'+url;const pw=Math.min(1200,screen.width-80),ph=Math.min(820,screen.height-80),pl=Math.round((screen.width-pw)/2),pt=Math.round((screen.height-ph)/2);window.open(url,'_blank',`width=${pw},height=${ph},left=${pl},top=${pt},resizable=yes,scrollbars=yes`);}
     });
     item.querySelector('.ql-del-btn').addEventListener('click',e=>{e.stopPropagation();if(s.handleId)idbDeleteHandle(s.handleId).catch(()=>{});state.qlShortcuts=state.qlShortcuts.filter(x=>x.id!==s.id);saveQl();renderQuickGrid();});
     item.querySelector('.ql-move.left').addEventListener('click',e=>{e.stopPropagation();qlMove(s.id,-1);});
