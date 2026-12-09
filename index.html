@@ -1283,7 +1283,7 @@ a.wl-site:hover{text-decoration:underline}
 .tb-btn:hover{background:#e0e0e0}
 .tb-sep{width:1px;background:#dfe1e6;height:20px;margin:0 3px}
 .tb-sel{border:1px solid #dfe1e6;border-radius:5px;padding:3px 6px;font-size:12px;background:#fff;cursor:pointer;color:var(--text)}
-#modal-desc-display{font-size:14px;color:var(--text);line-height:1.6;background:rgba(9,30,66,.04);border-radius:8px;padding:11px 13px;cursor:pointer;min-height:52px;word-break:break-word;max-height:220px;overflow-y:auto;overflow-x:hidden;position:relative;transition:background .15s}
+#modal-desc-display{font-size:14px;color:var(--text);line-height:1.6;background:rgba(9,30,66,.04);border-radius:8px;padding:11px 13px;cursor:text;min-height:52px;word-break:break-word;max-height:220px;overflow-y:auto;overflow-x:hidden;position:relative;transition:background .15s}
 #modal-desc-display:hover{background:rgba(9,30,66,.08)}
 #modal-desc-display.empty{color:var(--muted)}
 #modal-desc-display.expanded{max-height:none}
@@ -2721,7 +2721,7 @@ a.wl-site:hover{text-decoration:underline}
           <textarea id="ci-note" placeholder="예: 자동차 DB 11/20 만기, 실손(타사)…"></textarea>
         </div>
         <div id="desc-section">
-          <div class="sec-hd">📄 설명 <button id="desc-fullscreen-btn" onclick="toggleDescFullscreen()" title="전체화면으로 보기">⛶</button><button type="button" class="ci-linkbtn" onclick="ciLinkOpen()" title="이 사람의 개인정보 카드를 찾아 설명 맨 위에 걸어 둬요">🔗 고객 카드 연결</button></div>
+          <div class="sec-hd">📄 설명 <button id="desc-fullscreen-btn" onclick="toggleDescFullscreen()" title="전체화면으로 보기">⛶</button><button id="desc-edit-btn" onclick="startDescEdit()" title="편집">✎</button><button type="button" class="ci-linkbtn" onclick="ciLinkOpen()" title="이 사람의 개인정보 카드를 찾아 설명 맨 위에 걸어 둬요">🔗 고객 카드 연결</button></div>
           <div id="ci-link-box" style="display:none"><input type="text" id="ci-link-q" placeholder="고객 이름 (예: 최은찬)" autocomplete="off" oninput="ciLinkSearch()" onkeydown="if(event.key==='Escape'){ciLinkClose();}"><div id="ci-link-res"></div></div>
 
           <div id="modal-desc-display" class="empty">설명 추가...</div>
@@ -7153,7 +7153,7 @@ function openModal(cardId,colId){
   document.getElementById('modal-done-chk').checked=!!card.done;updateDoneRow(card.done);
   const dew=document.getElementById('modal-desc-edit-wrap');
   document.getElementById('modal-desc-display').style.display='';dew.style.display='none';document.getElementById('desc-toolbar').classList.remove('visible');
-  showDescDisplay(card.desc||'');document.getElementById('modal-desc-input').innerHTML=card.desc||'';
+  showDescDisplay(card.desc||'');document.getElementById('modal-desc-input').innerHTML=(card.desc||'').replace(/\n/g,'<br>');
   renderLabelPicker(card);renderAttachments(card);renderModalCL(card);renderLocalLinks(card);renderWebLinks(card);renderPhoneSection(card);try{renderContractSection(card);}catch(e){console.error(e);}ciOpen=false;try{ciRender(card);}catch(e){console.error(e);}
   document.getElementById('local-link-add-form').style.display='none';document.getElementById('local-link-add-btn').style.display='';
   document.getElementById('weblink-add-form').style.display='none';document.getElementById('weblink-add-btn').style.display='';
@@ -7177,10 +7177,18 @@ function updateDoneRow(done){
 }
 function updateCompletedRow(card){const row=document.getElementById('modal-completed-row');const dateEl=document.getElementById('modal-completed-date');if(!row||!dateEl)return;if(card&&card.completedAt){row.style.display='flex';dateEl.textContent=card.completedAt;}else{row.style.display='none';dateEl.textContent='';}}
 
+function startDescEdit(){
+  document.getElementById('modal-desc-display').style.display='none';
+  document.getElementById('modal-desc-edit-wrap').style.display='flex';
+  document.getElementById('desc-toolbar').classList.add('visible');
+  document.getElementById('modal-desc-input').focus();
+}
 document.getElementById('modal-desc-display').addEventListener('click',e=>{
-  // 이미지를 클릭하면 편집 모드로 들어가는 대신, 크게/작게 크기만 토글합니다
   if(e.target.tagName==='IMG'){e.target.classList.toggle('desc-img-zoomed');return;}
-  document.getElementById('modal-desc-display').style.display='none';document.getElementById('modal-desc-edit-wrap').style.display='flex';document.getElementById('desc-toolbar').classList.add('visible');document.getElementById('modal-desc-input').focus();
+});
+document.getElementById('modal-desc-display').addEventListener('dblclick',e=>{
+  if(e.target.tagName==='IMG')return;
+  startDescEdit();
 });
 document.getElementById('modal-desc-save').addEventListener('click',()=>{const card=getActiveCard();if(!card)return;card.desc=restoreDriveImgSrc(document.getElementById('modal-desc-input').innerHTML).trim();saveState();document.getElementById('modal-desc-edit-wrap').style.display='none';document.getElementById('desc-toolbar').classList.remove('visible');document.getElementById('modal-desc-display').style.display='';showDescDisplay(card.desc||'');updateCoverSwitch(card);refreshCard(activeCardId,activeColId);showToast('💾','설명이 저장되었어요!');});
 document.getElementById('modal-desc-cancel').addEventListener('click',()=>{const card=getActiveCard();document.getElementById('modal-desc-edit-wrap').style.display='none';document.getElementById('desc-toolbar').classList.remove('visible');document.getElementById('modal-desc-display').style.display='';showDescDisplay(card?card.desc||'':'');});
