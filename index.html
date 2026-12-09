@@ -1283,6 +1283,10 @@ a.wl-site:hover{text-decoration:underline}
 .tb-btn:hover{background:#e0e0e0}
 .tb-sep{width:1px;background:#dfe1e6;height:20px;margin:0 3px}
 .tb-sel{border:1px solid #dfe1e6;border-radius:5px;padding:3px 6px;font-size:12px;background:#fff;cursor:pointer;color:var(--text)}
+#desc-display-wrap{position:relative}
+#desc-edit-btn{position:absolute;top:6px;right:6px;background:rgba(255,255,255,.9);border:1px solid #d0d7de;border-radius:5px;padding:2px 7px;font-size:13px;cursor:pointer;opacity:0;transition:opacity .15s;z-index:2;color:#444}
+#desc-display-wrap:hover #desc-edit-btn{opacity:1}
+#desc-edit-btn:hover{background:#0052cc;color:#fff;border-color:#0052cc}
 #modal-desc-display{font-size:14px;color:var(--text);line-height:1.6;background:rgba(9,30,66,.04);border-radius:8px;padding:11px 13px;cursor:text;min-height:52px;word-break:break-word;max-height:220px;overflow-y:auto;overflow-x:hidden;position:relative;transition:background .15s}
 #modal-desc-display:hover{background:rgba(9,30,66,.08)}
 #modal-desc-display.empty{color:var(--muted)}
@@ -2721,10 +2725,13 @@ a.wl-site:hover{text-decoration:underline}
           <textarea id="ci-note" placeholder="예: 자동차 DB 11/20 만기, 실손(타사)…"></textarea>
         </div>
         <div id="desc-section">
-          <div class="sec-hd">📄 설명 <button id="desc-fullscreen-btn" onclick="toggleDescFullscreen()" title="전체화면으로 보기">⛶</button><button id="desc-edit-btn" onclick="startDescEdit()" title="편집">✎</button><button type="button" class="ci-linkbtn" onclick="ciLinkOpen()" title="이 사람의 개인정보 카드를 찾아 설명 맨 위에 걸어 둬요">🔗 고객 카드 연결</button></div>
+          <div class="sec-hd">📄 설명 <button id="desc-fullscreen-btn" onclick="toggleDescFullscreen()" title="전체화면으로 보기">⛶</button><button type="button" class="ci-linkbtn" onclick="ciLinkOpen()" title="이 사람의 개인정보 카드를 찾아 설명 맨 위에 걸어 둬요">🔗 고객 카드 연결</button></div>
           <div id="ci-link-box" style="display:none"><input type="text" id="ci-link-q" placeholder="고객 이름 (예: 최은찬)" autocomplete="off" oninput="ciLinkSearch()" onkeydown="if(event.key==='Escape'){ciLinkClose();}"><div id="ci-link-res"></div></div>
 
-          <div id="modal-desc-display" class="empty">설명 추가...</div>
+          <div id="desc-display-wrap">
+            <div id="modal-desc-display" class="empty">설명 추가...</div>
+            <button id="desc-edit-btn" onclick="startDescEdit()" title="편집">✎</button>
+          </div>
           <button id="desc-showmore" onclick="toggleDescMore()">▼ 더 보기</button>
           <div id="modal-desc-edit-wrap">
             <div id="desc-toolbar">
