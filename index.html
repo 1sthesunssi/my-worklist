@@ -11366,15 +11366,29 @@ function slExport(){
 const AI_SCOPE='https://www.googleapis.com/auth/drive.readonly';
 let aiTokenClient=null,aiToken=localStorage.getItem('ai_ro_token')||null,aiTokenExp=Number(localStorage.getItem('ai_ro_token_exp')||0);
 // 카드 제목에 고객 이름 꼭 넣기: 제목에 상대 이름이 없으면 "이름 — " 을 앞에 붙임(이미 있으면 그대로)
+function aiShortName(raw){
+  let nm=String(raw||'').replace(/[\u2066-\u2069]/g,'').replace(/[♡♥]/g,' ').trim();
+  if(!nm)return '';
+  let sh=nm.split(/[\/(（\s]/)[0]||nm;                       // 이름 뒤 메모(/장고/자고, (시유))는 자름
+  if(sh.length>6&&!/^[0-9+\-]+$/.test(sh))sh=sh.slice(0,3);   // 붙어 있는 긴 이름은 앞 3글자(한국 이름)
+  return sh;}
+function aiTitleHasName(t,raw){const sh=aiShortName(raw);return !sh||t.includes(sh)||t.includes(String(raw).trim())||t.includes(sh.slice(0,2));}
 function aiNameTitles(res){
-  (res||[]).forEach(r=>{const s=r.source||{};
-    const nm=String(s.counterpart||s.roomName||'').replace(/[\u2066-\u2069]/g,'').trim();
-    if(!nm)return;
-    const short=nm.replace(/[♡♥]/g,' ').split(/\s+/)[0]||nm;   // 이름 뒤에 붙은 메모(장고·단체 등)는 첫 덩어리만
+  (res||[]).forEach(r=>{const s=r.source||{};const raw=s.counterpart||s.roomName||'';const sh=aiShortName(raw);
+    if(!sh)return;
     (r.items||[]).forEach(it=>{const t=String(it.title||'');
-      if(!t||t.includes(nm)||t.includes(short)||t.indexOf('\u200b')===0)return;
-      it.title=short+' — '+t;});});
+      if(!t||aiTitleHasName(t,raw))return;
+      it.title=sh+' — '+t;});});
   return res;}
+// 이미 만든 카드도 한 번만 이름 붙이기 (카드·"분석 기준 제목"을 같이 바꿔서 [반영] 대기가 생기지 않게)
+function aiNameExisting(){
+  let n=0;
+  (state.boards||[]).forEach(b=>(b.columns||[]).forEach(c=>(c.cards||[]).forEach(k=>{
+    const a=k.ai;if(!a||a.nameTitled)return;
+    const sh=aiShortName(a.counterpart);a.nameTitled=1;
+    if(!sh||!k.title||aiTitleHasName(k.title,a.counterpart))return;
+    k.title=sh+' — '+k.title;if(a.snap&&a.snap.title)a.snap.title=sh+' — '+a.snap.title;n++;})));
+  return n;}
 let aiResults=[],aiLoadErr='',aiLoadedAt=0,aiLoading=false,aiShowLater=false,aiSample=false;
 const aiSignedIn=()=>!!aiToken&&Date.now()<aiTokenExp;
 function aiGetToken(interactive){
@@ -11495,6 +11509,7 @@ function aiSnap(it){return {title:it.title||'(제목 없음)',desc:it.desc||'',d
 function aiDiff(snap,it){const s=aiSnap(it),p={};['title','desc','due','checklist'].forEach(f=>{if(aiCanon(s[f])!==aiCanon(snap[f]))p[f]=s[f];});return p;}
 // 새 판(resultVersion↑): 출처 정보만 자동 반영. 제목·설명·기한·체크리스트는 덮어쓰지 않고 '바뀐 분석'으로만 남김. 완료·위치·메모는 안 건드림
 function aiSyncCards(){
+  const nn=aiNameExisting();if(nn)setTimeout(()=>{saveState();try{renderCurrentView();}catch(e){}showToast('🏷️',`카드 ${nn}장 제목에 이름을 붙였어요.`,3500);},0);
   const byP={};aiResults.forEach(r=>byP[r.processId]=r);let n=0,ch=0;
   (state.boards||[]).forEach(b=>(b.columns||[]).forEach(c=>(c.cards||[]).forEach(k=>{
     const a=k.ai;if(!a||!a.processId)return;const r=byP[a.processId];if(!r)return;
