@@ -2428,7 +2428,8 @@ a.wl-site:hover{text-decoration:underline}
     <div id="more-wrap">
       <button class="hdr-btn icon-only" id="more-btn" onclick="toggleMoreMenu(event)" title="더 보기">···</button>
       <div id="more-menu">
-        <button onclick="closeMoreMenu();silsonOpen()"><span>🩺 실손보상예상</span></button>
+        <button onclick="closeMoreMenu();window.open('silson-guide.html','_blank')"><span style="color:#c9372c;font-weight:800">📋 실손보험 안내장</span></button>
+        <button onclick="closeMoreMenu();silsonOpen()"><span style="color:#0c66e4;font-weight:800">🩺 실손보상예상</span></button>
         <button onclick="closeMoreMenu();slPeriod='month';openSales()"><span>💰 매출</span></button>
         <button onclick="closeMoreMenu();openCalendar()"><span>🗓️ 캘린더 (마감·일기)</span></button>
         <div class="mm-sep"></div>
