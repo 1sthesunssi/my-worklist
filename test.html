@@ -11606,6 +11606,16 @@ function slExport(){
 // ════════════════════════════
 const AI_SCOPE='https://www.googleapis.com/auth/drive.readonly';
 let aiTokenClient=null,aiToken=localStorage.getItem('ai_ro_token')||null,aiTokenExp=Number(localStorage.getItem('ai_ro_token_exp')||0);
+// 카드 제목에 고객 이름 꼭 넣기: 제목에 상대 이름이 없으면 "이름 — " 을 앞에 붙임(이미 있으면 그대로)
+function aiNameTitles(res){
+  (res||[]).forEach(r=>{const s=r.source||{};
+    const nm=String(s.counterpart||s.roomName||'').replace(/[\u2066-\u2069]/g,'').trim();
+    if(!nm)return;
+    const short=nm.replace(/[♡♥]/g,' ').split(/\s+/)[0]||nm;   // 이름 뒤에 붙은 메모(장고·단체 등)는 첫 덩어리만
+    (r.items||[]).forEach(it=>{const t=String(it.title||'');
+      if(!t||t.includes(nm)||t.includes(short)||t.indexOf('\u200b')===0)return;
+      it.title=short+' — '+t;});});
+  return res;}
 let aiResults=[],aiLoadErr='',aiLoadedAt=0,aiLoading=false,aiShowLater=false,aiSample=false;
 const aiSignedIn=()=>!!aiToken&&Date.now()<aiTokenExp;
 function aiGetToken(interactive){
@@ -11671,7 +11681,7 @@ function aiPickVersions(out){
   return {results,conflicts};
 }
 async function aiLoad(){
-  if(aiSample){const pk=aiPickVersions(aiSampleResults());aiResults=pk.results;aiConflicts=pk.conflicts;aiLoadedAt=Date.now();aiLoadErr='';return;}
+  if(aiSample){const pk=aiPickVersions(aiSampleResults());aiResults=aiNameTitles(pk.results);aiConflicts=pk.conflicts;aiLoadedAt=Date.now();aiLoadErr='';return;}
   const fid=(state.aiConfig||{}).folderId;
   if(!fid){aiLoadErr='folder';return;}
   aiLoading=true;
@@ -11695,7 +11705,7 @@ async function aiLoad(){
     if(gone.length){gone.forEach(k=>delete aiFileCache[k]);aiIdb.drop(gone);}
     const out=[];
     for(const f of files){const j=(aiFileCache[f.id]||{}).j;if(aiValidResult(j))out.push(Object.assign({},j,{_file:f}));}
-    const pk=aiPickVersions(out);aiResults=pk.results;aiConflicts=pk.conflicts;aiLoadedAt=Date.now();aiLoadErr='';
+    const pk=aiPickVersions(out);aiResults=aiNameTitles(pk.results);aiConflicts=pk.conflicts;aiLoadedAt=Date.now();aiLoadErr='';
     aiSyncCards();
   }catch(e){aiLoadErr=e.message==='login'?'login':String(e.message||e);}
   finally{aiLoading=false;}
