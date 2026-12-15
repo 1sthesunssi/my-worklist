@@ -2461,7 +2461,7 @@ a.wl-site:hover{text-decoration:underline}
     </div>
   </div>
   <div id="trash-wrap" class="only-board-view">
-    <button type="button" class="toolbar-btn" onclick="openCleanDlg()" title="이 보드에서 오늘 체크한 카드를 한꺼번에 정리해요 (이전에 완료한 카드는 그대로)">🧹 체크된 카드 정리<span id="clean-count" class="hdr-badge" style="display:none">0</span></button>
+    <button type="button" class="toolbar-btn" onclick="openCleanDlg()" title="이 보드에서 오늘 체크·완료한 카드 중 고른 것만 한꺼번에 정리해요">🧹 체크된 카드 정리<span id="clean-count" class="hdr-badge" style="display:none">0</span></button>
     <button type="button" class="toolbar-btn" onclick="openTrashDlg()" title="지운 카드 보관함 (30일)">🗑 휴지통<span id="trash-count" class="hdr-badge" style="display:none">0</span></button>
   </div>
   <div id="toolbar-divider" class="only-board-view"></div>
@@ -11665,12 +11665,13 @@ function openCleanDlg(){
       <div class="tr-sub">이 보드에는 오늘 체크한 카드가 없어요.${older?` (이전에 완료한 카드 ${older}장은 정리 대상이 아니에요)`:''}${skipped?` (계약이 든 카드 ${skipped}장은 정리 대상이 아니에요)`:''}</div>
       <div class="tr-foot"><span></span><span><button type="button" class="tr-gray" data-a="x">닫기</button></span></div></div>`;
   }else{
+    list.sort((a,b)=>(b.card.updatedAt||0)-(a.card.updatedAt||0));   // 방금 체크한 카드가 위로
     const by={};list.forEach(x=>{by[x.col.title]=(by[x.col.title]||0)+1;});
     d.innerHTML=`<div class="tr-box" role="dialog" aria-label="체크된 카드 정리"><div class="tr-h">🧹 체크된 카드 정리<button type="button" class="mb-x" data-a="x" aria-label="닫기">✕</button></div>
-      <div class="tr-sub">이 보드에서 오늘 체크한 카드예요. 지울 카드만 남기고 나머지는 체크를 풀어 주세요.</div>
+      <div class="tr-sub">오늘 체크·완료한 카드예요. 체크한 시각이 최근인 카드가 위에 있어요. <b>지울 카드만 골라 주세요</b> (처음엔 아무것도 선택 안 돼 있어요).</div>
       <div class="tr-chips"><span class="tr-chip">전체 ${list.length}장</span>${Object.keys(by).map(k=>`<span class="tr-chip">${esc(k.replace(/^[^\p{L}\p{N}]+/u,''))} ${by[k]}</span>`).join('')}</div>
-      <div class="tr-all"><label><input type="checkbox" id="__tr-all" checked> 전체 선택</label></div>
-      <div class="tr-list">${list.map((x,i)=>{const [tg,cl]=trashTag(x.col.title);return `<label class="tr-it"><input type="checkbox" class="tr-ck" data-i="${i}" checked><span class="tr-tag" style="background:${cl}">${tg}</span><span class="tr-ttl">${esc(x.card.title||'(제목 없음)')}</span><span class="tr-d">${esc(x.card.completedAt?x.card.completedAt.slice(5).replace('-','/'):'')}</span></label>`;}).join('')}</div>
+      <div class="tr-all"><label><input type="checkbox" id="__tr-all"> 전체 선택</label> <button type="button" class="tr-sm" id="__tr-recent" style="margin-left:10px">방금(30분 안) 체크한 카드만 선택</button></div>
+      <div class="tr-list">${list.map((x,i)=>{const [tg,cl]=trashTag(x.col.title);return `<label class="tr-it"><input type="checkbox" class="tr-ck" data-i="${i}"><span class="tr-tag" style="background:${cl}">${tg}</span><span class="tr-ttl">${esc(x.card.title||'(제목 없음)')}</span><span class="tr-d">${x.card.updatedAt?new Date(x.card.updatedAt).toTimeString().slice(0,5)+' 체크':''}</span></label>`;}).join('')}</div>
       <div class="tr-foot"><span class="tr-note">지운 카드는 🗑 휴지통에 ${TRASH_DAYS}일 보관돼요.<br>잘못 지워도 Ctrl+Z나 휴지통에서 되살릴 수 있어요.${older?`<br>이전에 완료한 카드 ${older}장은 그대로 둬요.`:''}${skipped?`<br>계약이 든 카드 ${skipped}장은 매출 때문에 제외했어요.`:''}</span><span style="white-space:nowrap"><button type="button" class="tr-gray" data-a="x">취소</button><button type="button" class="tr-red" id="__tr-go"></button></span></div></div>`;
   }
   document.body.appendChild(d);
@@ -11679,9 +11680,10 @@ function openCleanDlg(){
   d.querySelectorAll('[data-a="x"]').forEach(b=>b.addEventListener('click',close));
   if(!list.length)return;
   const cks=[...d.querySelectorAll('.tr-ck')],go=d.querySelector('#__tr-go'),all=d.querySelector('#__tr-all');
-  const upd=()=>{const n=cks.filter(c=>c.checked).length;go.textContent=n?`선택한 ${n}장 지우기`:'지울 카드 없음';go.disabled=!n;all.checked=n===cks.length;};
+  const upd=()=>{const n=cks.filter(c=>c.checked).length;go.textContent=n?`선택한 ${n}장 지우기`:'지울 카드를 골라 주세요';go.disabled=!n;all.checked=n===cks.length;};
   cks.forEach(c=>c.addEventListener('change',upd));
   all.addEventListener('change',()=>{cks.forEach(c=>c.checked=all.checked);upd();});
+  d.querySelector('#__tr-recent').addEventListener('click',()=>{const lim=Date.now()-30*60000;cks.forEach(c=>{c.checked=(list[Number(c.dataset.i)].card.updatedAt||0)>lim;});upd();});
   upd();
   go.addEventListener('click',()=>{
     const pick=new Set(cks.filter(c=>c.checked).map(c=>Number(c.dataset.i)));if(!pick.size)return;
