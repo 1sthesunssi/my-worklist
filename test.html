@@ -2375,6 +2375,8 @@ a.wl-site:hover{text-decoration:underline}
 .auto-top-red{border-color:#c9372c!important;background:#fff4f3!important}
 #auto-grid .auto-top-red ~ .silson-tile{align-self:stretch}
 .auto-top-red .auto-icon{color:#c9372c!important}.auto-top-red .auto-name{color:#8a1f17!important;font-weight:800}
+/* 폴드 펼친 화면 등 중간 폭: 헤더 버튼이 넘쳐도 ··· 더보기는 항상 오른쪽 끝에 보이게 (2026-12-15) */
+#more-wrap{position:sticky;right:0;flex:none;background:#16233d;padding-left:4px;box-shadow:-10px 0 10px -4px #16233d;z-index:2}
 #auto-grid .auto-break{grid-column:1/-1;flex-basis:100%;height:0;margin:0;padding:0}
 #silson-ov{position:fixed;inset:0;background:rgba(9,30,66,.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
 #silson-ov .sl-box{background:#fff;border-radius:16px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 24px 60px rgba(9,30,66,.35);font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif;color:#172b4d}
