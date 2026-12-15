@@ -2372,6 +2372,9 @@ a.wl-site:hover{text-decoration:underline}
 .silson-new{position:absolute;top:-8px;right:-6px;background:#0c66e4;color:#fff;font-size:9.5px;font-weight:900;padding:1px 6px;border-radius:999px;z-index:2}
 #auto-grid .auto-hint{grid-column:2/-1}
 #auto-grid .silson-tile{align-self:start}
+.auto-top-red{border-color:#c9372c!important;background:#fff4f3!important}
+#auto-grid .auto-top-red ~ .silson-tile{align-self:stretch}
+.auto-top-red .auto-icon{color:#c9372c!important}.auto-top-red .auto-name{color:#8a1f17!important;font-weight:800}
 #auto-grid .auto-break{grid-column:1/-1;flex-basis:100%;height:0;margin:0;padding:0}
 #silson-ov{position:fixed;inset:0;background:rgba(9,30,66,.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
 #silson-ov .sl-box{background:#fff;border-radius:16px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 24px 60px rgba(9,30,66,.35);font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif;color:#172b4d}
@@ -8764,14 +8767,15 @@ async function renderAutoGrid(){
   }
 
   // 첫 줄: 실손 관련(실손보상예상 + AUTO_TOP_IDS). 나머지 칸은 앞으로 채울 자리로 비워 두고, 다른 자동화는 다음 줄부터.
-  grid.appendChild(silsonTile());
   const topItems=AUTO_TOP_IDS.map(id=>data.items.find(x=>x.id===id)).filter(Boolean);
   const restItems=data.items.filter(x=>!AUTO_TOP_IDS.includes(x.id));
   const brk=document.createElement('div');brk.className='auto-break';
-  [...topItems,brk,...restItems].forEach(it=>{
+  const SILSON={};
+  [...topItems,SILSON,brk,...restItems].forEach(it=>{
     if(it===brk){grid.appendChild(brk);return;}
+    if(it===SILSON){grid.appendChild(silsonTile());return;}
     const el=document.createElement('div');
-    el.className='auto-item'+(it.exists?'':' missing');
+    el.className='auto-item'+(it.exists?'':' missing')+(AUTO_TOP_IDS.includes(it.id)?' auto-top-red':'');
     el.style.setProperty('--tc',vividOf(it.color));
     el.style.setProperty('--tcbg',tintOf(it.color));
     el.title=it.exists?(it.name+' 실행'):'파일을 찾을 수 없어요';
