@@ -2372,6 +2372,7 @@ a.wl-site:hover{text-decoration:underline}
 .silson-new{position:absolute;top:-8px;right:-6px;background:#0c66e4;color:#fff;font-size:9.5px;font-weight:900;padding:1px 6px;border-radius:999px;z-index:2}
 #auto-grid .auto-hint{grid-column:2/-1}
 #auto-grid .silson-tile{align-self:start}
+#auto-grid .auto-break{grid-column:1/-1;flex-basis:100%;height:0;margin:0;padding:0}
 #silson-ov{position:fixed;inset:0;background:rgba(9,30,66,.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
 #silson-ov .sl-box{background:#fff;border-radius:16px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 24px 60px rgba(9,30,66,.35);font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif;color:#172b4d}
 #silson-ov .sl-head{display:flex;align-items:center;gap:8px;padding:15px 18px;border-bottom:1px solid #eef0f3;font-size:16px}
@@ -8727,6 +8728,7 @@ async function copyHelperCommand(){
 // 그래서 호출마다 번호를 매기고, 가장 마지막 호출만 화면을 그리게 합니다.
 let autoRenderSeq=0;
 
+const AUTO_TOP_IDS=['medical_customer_guide'];  // 첫 줄(실손보상예상 옆)에 둘 자동화 id
 async function renderAutoGrid(){
   const grid=document.getElementById('auto-grid');
   const st=document.getElementById('auto-status');
@@ -8761,8 +8763,13 @@ async function renderAutoGrid(){
     return;
   }
 
+  // 첫 줄: 실손 관련(실손보상예상 + AUTO_TOP_IDS). 나머지 칸은 앞으로 채울 자리로 비워 두고, 다른 자동화는 다음 줄부터.
   grid.appendChild(silsonTile());
-  data.items.forEach(it=>{
+  const topItems=AUTO_TOP_IDS.map(id=>data.items.find(x=>x.id===id)).filter(Boolean);
+  const restItems=data.items.filter(x=>!AUTO_TOP_IDS.includes(x.id));
+  const brk=document.createElement('div');brk.className='auto-break';
+  [...topItems,brk,...restItems].forEach(it=>{
+    if(it===brk){grid.appendChild(brk);return;}
     const el=document.createElement('div');
     el.className='auto-item'+(it.exists?'':' missing');
     el.style.setProperty('--tc',vividOf(it.color));
