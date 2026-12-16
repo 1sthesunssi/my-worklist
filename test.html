@@ -7643,13 +7643,7 @@ async function cfListFolders(q){
   }while(tok);
   return out;
 }
-async function cfLoadCustomerFolders(){
-  let rootId=localStorage.getItem('cf_root_id')||'';
-  if(!rootId){
-    const roots=await cfListFolders("name='"+CF_ROOT_NAME+"'");
-    if(!roots.length)throw new Error('드라이브에서 "'+CF_ROOT_NAME+'" 폴더를 찾지 못했어요.');
-    rootId=roots[0].id;localStorage.setItem('cf_root_id',rootId);
-  }
+async function cfFoldersUnder(rootId){
   const inits=await cfListFolders("'"+rootId+"' in parents");
   const all=[];
   for(let i=0;i<inits.length;i+=20){   // ㄱ·ㄴ·ㄷ… 폴더 안의 고객 폴더(한 번에 20개 폴더씩 물어봐요)
@@ -7657,6 +7651,22 @@ async function cfLoadCustomerFolders(){
     (await cfListFolders('('+part+')')).forEach(f=>{if(f.name.indexOf('개인정보')<0)all.push({id:f.id,name:f.name.trim()});});
   }
   return all;
+}
+// 드라이브에 '가입자_개인' 폴더가 여러 개(옛 사본 등) 있어요.
+// 후보마다 고객 폴더를 읽어 보고, 카드 이름과 가장 많이 맞는 폴더를 써요.
+async function cfLoadCustomerFolders(names){
+  const roots=(await cfListFolders("name='"+CF_ROOT_NAME+"'")).slice(0,10);
+  if(!roots.length)throw new Error('드라이브에서 "'+CF_ROOT_NAME+'" 폴더를 찾지 못했어요.');
+  let best=null;
+  for(const r of roots){
+    const folders=await cfFoldersUnder(r.id);
+    const score=names.filter(n=>cfCandidates(n,folders).strict.length>0).length;
+    if(!best||score>best.score||(score===best.score&&folders.length>best.folders.length))best={root:r,folders,score};
+  }
+  let label=CF_ROOT_NAME;
+  try{const p=best.root.parents&&best.root.parents[0];
+    if(p){const j=await (await aiApi('files/'+encodeURIComponent(p)+'?fields=name')).json();if(j.name)label=j.name+' › '+CF_ROOT_NAME;}}catch(e){}
+  return {folders:best.folders,label,roots:roots.length};
 }
 function cfCandidates(name,folders){
   const strict=[],loose=[];
@@ -7677,8 +7687,9 @@ async function cfAutoLink(){
   if(!b){showToast('⚠️','"'+CF_BOARD_NAME+'" 보드를 찾지 못했어요.',4000);return;}
   if(!aiSignedIn()){try{await aiGetToken(true);}catch(e){showToast('⚠️',e.message||'구글 로그인을 못 했어요.',4500);return;}}
   showToast('🔎','드라이브에서 고객 폴더를 읽는 중이에요…',6000);
-  let folders;
-  try{folders=await cfLoadCustomerFolders();}
+  const cardNames=[];b.columns.forEach(col=>col.cards.forEach(card=>{const n=cfName(card.title);if(n)cardNames.push(n);}));
+  let folders,src;
+  try{src=await cfLoadCustomerFolders(cardNames);folders=src.folders;}
   catch(e){showToast('⚠️',e.message==='login'?'구글 로그인이 풀렸어요. 다시 눌러 주세요.':(e.message||'드라이브를 읽지 못했어요.'),5000);return;}
   const byId={};folders.forEach(f=>byId[f.id]=f);
   let linked=0,already=0,skipped=0;const none=[],picks=[];
@@ -7693,7 +7704,7 @@ async function cfAutoLink(){
     else none.push(name);
   }));
   saveState();
-  cfShowPicks(picks,acc=>cfSummary({linked,already,skipped,none,pickCount:picks.length},acc),{linked:0,left:0});
+  cfShowPicks(picks,acc=>cfSummary({linked,already,skipped,none,pickCount:picks.length,src},acc),{linked:0,left:0});
 }
 function cfOverlay(html){
   const d=document.createElement('div');
@@ -7730,6 +7741,7 @@ function cfSummary(s,acc){
     +(s.skipped?'<br>⏭️ "연결 안 함"으로 고른 카드: '+s.skipped+'장':'')
     +(s.pickCount?'<br>🤔 이름이 겹쳐 고른 카드: '+(s.pickCount-(acc.left||0))+'장'+(acc.left?' (남은 '+acc.left+'장은 다음에 다시 물어봐요)':''):'')
     +'<br>❓ 폴더를 못 찾은 카드: '+s.none.length+'장</div>'
+    +(s.src?'<div style="font-size:12px;color:#5e6c84;margin-top:8px">읽은 드라이브 폴더: '+esc(s.src.label)+' (고객 폴더 '+s.src.folders.length+'개)</div>':'')
     +(s.none.length?'<div style="font-size:12.5px;color:#5e6c84;margin-top:6px;line-height:1.6">'+s.none.map(esc).join(', ')+'</div>':'')
     +'<button data-a="ok" style="margin-top:14px;width:100%;border:0;background:#0052cc;color:#fff;border-radius:9px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">확인</button>');
   d.addEventListener('click',e=>{if(e.target.closest('button')||e.target===d)d.remove();});
