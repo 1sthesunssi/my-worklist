@@ -2477,6 +2477,7 @@ a.wl-site:hover{text-decoration:underline}
       <button onclick="closeMoreMenu();findHeavyCards()"><span>무거운 카드 찾기</span></button>
       <div class="mm-sep"></div>
       <button onclick="closeMoreMenu();exportAllXlsx()"><span>📊 엑셀로 내보내기</span></button>
+      <button onclick="closeMoreMenu();cfAutoLink()"><span>📁 고객 폴더 자동 연결</span></button>
     </div>
   </div>
 </div>
@@ -7376,6 +7377,123 @@ function setWinPath(link,card){
   else link.winPath=p;
   saveState();renderLocalLinks(card);
 }
+// ════════════════════════════
+//  고객 폴더 자동 연결 (시안 2026-12-16)
+//  '개인_고객정보' 보드의 카드 제목 맨 앞 이름 → 구글 드라이브 '가입자_개인/ㄱ·ㄴ…/이름_…' 폴더를 찾아
+//  카드의 📁 폴더 바로가기에 드라이브 웹 주소로 붙여요.
+//  · 이미 있는 폴더 링크는 지우거나 바꾸지 않아요(추가만).
+//  · 후보가 여러 개면 한 번 고르게 하고, 고른 것은 카드에 기억해요(card.cfPick, 기기 간 연동).
+//  · 드라이브는 읽기만 해요(drive.readonly). 드라이브 폴더 이름·위치는 바꾸지 않아요.
+// ════════════════════════════
+const CF_ROOT_NAME='가입자_개인',CF_BOARD_NAME='개인_고객정보';
+const CF_URL='https://drive.google.com/drive/folders/';
+const cfIsDrive=l=>!!(l&&l.path&&l.path.indexOf(CF_URL)===0);
+function cfName(title){const m=String(title||'').match(/^\s*([가-힣]{2,4})/);return m?m[1]:'';}
+function cfFindBoard(){
+  const norm=s=>String(s||'').replace(/[\s_]/g,'');
+  const cur=getBoard();if(cur&&norm(cur.title).indexOf('고객정보')>=0)return cur;
+  return state.boards.find(b=>norm(b.title)===norm(CF_BOARD_NAME))||state.boards.find(b=>norm(b.title).indexOf('개인고객정보')>=0)||null;
+}
+async function cfListFolders(q){
+  const out=[];let tok='';
+  do{
+    const r=await aiApi('files?q='+encodeURIComponent(q+" and mimeType='application/vnd.google-apps.folder' and trashed=false")
+      +'&fields='+encodeURIComponent('nextPageToken,files(id,name,parents)')+'&pageSize=1000'+(tok?'&pageToken='+encodeURIComponent(tok):''));
+    const j=await r.json();(j.files||[]).forEach(f=>out.push(f));tok=j.nextPageToken||'';
+  }while(tok);
+  return out;
+}
+async function cfLoadCustomerFolders(){
+  let rootId=localStorage.getItem('cf_root_id')||'';
+  if(!rootId){
+    const roots=await cfListFolders("name='"+CF_ROOT_NAME+"'");
+    if(!roots.length)throw new Error('드라이브에서 "'+CF_ROOT_NAME+'" 폴더를 찾지 못했어요.');
+    rootId=roots[0].id;localStorage.setItem('cf_root_id',rootId);
+  }
+  const inits=await cfListFolders("'"+rootId+"' in parents");
+  const all=[];
+  for(let i=0;i<inits.length;i+=20){   // ㄱ·ㄴ·ㄷ… 폴더 안의 고객 폴더(한 번에 20개 폴더씩 물어봐요)
+    const part=inits.slice(i,i+20).map(f=>"'"+f.id+"' in parents").join(' or ');
+    (await cfListFolders('('+part+')')).forEach(f=>{if(f.name.indexOf('개인정보')<0)all.push({id:f.id,name:f.name.trim()});});
+  }
+  return all;
+}
+function cfCandidates(name,folders){
+  const strict=[],loose=[];
+  folders.forEach(f=>{
+    if(f.name.indexOf(name)===0){const nx=f.name.charAt(name.length);(nx&&/[가-힣]/.test(nx)?loose:strict).push(f);}
+    else if(f.name.indexOf(name)>0)loose.push(f);
+  });
+  return {strict,loose};
+}
+function cfAttach(card,f){
+  card.localLinks=card.localLinks||[];
+  if(card.localLinks.some(l=>l.path===CF_URL+f.id))return false;
+  card.localLinks.push({id:uid(),name:f.name,path:CF_URL+f.id,auto:true});
+  card.cfPick=f.id;return true;
+}
+async function cfAutoLink(){
+  const b=cfFindBoard();
+  if(!b){showToast('⚠️','"'+CF_BOARD_NAME+'" 보드를 찾지 못했어요.',4000);return;}
+  if(!aiSignedIn()){try{await aiGetToken(true);}catch(e){showToast('⚠️',e.message||'구글 로그인을 못 했어요.',4500);return;}}
+  showToast('🔎','드라이브에서 고객 폴더를 읽는 중이에요…',6000);
+  let folders;
+  try{folders=await cfLoadCustomerFolders();}
+  catch(e){showToast('⚠️',e.message==='login'?'구글 로그인이 풀렸어요. 다시 눌러 주세요.':(e.message||'드라이브를 읽지 못했어요.'),5000);return;}
+  const byId={};folders.forEach(f=>byId[f.id]=f);
+  let linked=0,already=0,skipped=0;const none=[],picks=[];
+  b.columns.forEach(col=>col.cards.forEach(card=>{
+    const name=cfName(card.title);if(!name){none.push(card.title||'(제목 없음)');return;}
+    if((card.localLinks||[]).some(cfIsDrive)){already++;return;}
+    if(card.cfPick==='none'){skipped++;return;}
+    if(card.cfPick&&byId[card.cfPick]){if(cfAttach(card,byId[card.cfPick]))linked++;return;}
+    const {strict,loose}=cfCandidates(name,folders);
+    if(strict.length===1){if(cfAttach(card,strict[0]))linked++;}
+    else if(strict.length||loose.length)picks.push({card,name,cands:strict.concat(loose)});
+    else none.push(name);
+  }));
+  saveState();
+  cfShowPicks(picks,acc=>cfSummary({linked,already,skipped,none,pickCount:picks.length},acc),{linked:0,left:0});
+}
+function cfOverlay(html){
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;max-height:86vh;overflow:auto;padding:20px 20px 16px;box-shadow:0 18px 40px rgba(0,0,0,.3);color:#16233d">'+html+'</div>';
+  document.body.appendChild(d);return d;
+}
+const CF_BTN='display:block;width:100%;text-align:left;border:1px solid #dfe1e6;background:#fff;border-radius:9px;padding:10px 12px;margin:6px 0;font-size:14px;cursor:pointer;color:#16233d';
+function cfShowPicks(picks,done,acc){
+  if(!picks.length){done(acc);return;}
+  const p=picks[0],rest=picks.slice(1);
+  const d=cfOverlay('<div style="font-size:12px;color:#5e6c84;font-weight:700">이름이 겹치는 고객 · 남은 '+picks.length+'명</div>'
+    +'<div style="font-size:17px;font-weight:800;margin:6px 0 2px">'+esc(p.card.title||p.name)+'</div>'
+    +'<div style="font-size:13px;color:#42526e;margin-bottom:8px">이 카드에 붙일 폴더를 골라 주세요. 고른 건 기억해서 다음엔 묻지 않아요.</div>'
+    +p.cands.map((f,i)=>'<button data-i="'+i+'" style="'+CF_BTN+'">📂 '+esc(f.name)+'</button>').join('')
+    +'<div style="display:flex;gap:8px;margin-top:10px">'
+    +'<button data-a="none" style="flex:1;border:0;background:#f4f5f7;border-radius:9px;padding:10px;font-size:13px;cursor:pointer;color:#42526e">이 카드는 연결 안 함</button>'
+    +'<button data-a="later" style="flex:1;border:0;background:#f4f5f7;border-radius:9px;padding:10px;font-size:13px;cursor:pointer;color:#42526e">나중에 고를게요</button>'
+    +'<button data-a="stop" style="flex:1;border:0;background:#16233d;border-radius:9px;padding:10px;font-size:13px;cursor:pointer;color:#fff">그만</button></div>');
+  d.addEventListener('click',e=>{
+    const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.i!==undefined){if(cfAttach(p.card,p.cands[+t.dataset.i]))acc.linked++;}
+    else if(t.dataset.a==='none')p.card.cfPick='none';
+    else if(t.dataset.a==='stop'){d.remove();saveState();acc.left=picks.length;done(acc);return;}
+    d.remove();saveState();cfShowPicks(rest,done,acc);
+  });
+}
+function cfSummary(s,acc){
+  try{renderBoard();}catch(e){}
+  const total=s.linked+(acc.linked||0);
+  const d=cfOverlay('<div style="font-size:18px;font-weight:800;margin-bottom:10px">📁 고객 폴더 연결 결과</div>'
+    +'<div style="font-size:14px;line-height:1.9">✅ 새로 연결: <b>'+total+'</b>장'
+    +(s.already?'<br>☑️ 이미 연결돼 있던 카드: '+s.already+'장':'')
+    +(s.skipped?'<br>⏭️ "연결 안 함"으로 고른 카드: '+s.skipped+'장':'')
+    +(s.pickCount?'<br>🤔 이름이 겹쳐 고른 카드: '+(s.pickCount-(acc.left||0))+'장'+(acc.left?' (남은 '+acc.left+'장은 다음에 다시 물어봐요)':''):'')
+    +'<br>❓ 폴더를 못 찾은 카드: '+s.none.length+'장</div>'
+    +(s.none.length?'<div style="font-size:12.5px;color:#5e6c84;margin-top:6px;line-height:1.6">'+s.none.map(esc).join(', ')+'</div>':'')
+    +'<button data-a="ok" style="margin-top:14px;width:100%;border:0;background:#0052cc;color:#fff;border-radius:9px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">확인</button>');
+  d.addEventListener('click',e=>{if(e.target.closest('button')||e.target===d)d.remove();});
+}
 function renderLocalLinks(card){
   card.localLinks=card.localLinks||[];
   const section=document.getElementById('modal-folder-section');
@@ -7384,7 +7502,7 @@ function renderLocalLinks(card){
   card.localLinks.forEach((link,idx)=>{
     const row=document.createElement('div');row.className='local-link-row';row.style.cursor='pointer';
     const safeN=esc(link.name||'폴더');
-    const subText=link.winPath?'📍 '+esc(link.winPath):(link.handleId?'📌 이 PC·이 브라우저에서만 열 수 있어요 (📍로 경로를 지정하면 탐색기로 열려요)':esc(link.path||''));
+    const subText=link.winPath?'📍 '+esc(link.winPath):(link.handleId?'📌 이 PC·이 브라우저에서만 열 수 있어요 (📍로 경로를 지정하면 탐색기로 열려요)':(cfIsDrive(link)?'☁️ 구글 드라이브 폴더 — 누르면 새 탭으로 열려요':esc(link.path||'')));
     row.innerHTML=`<span style="font-size:18px">📂</span><div style="flex:1;min-width:0"><span class="local-link-title">${safeN}</span><span class="local-link-sub">${subText}</span></div><button class="local-link-icon-btn" title="탐색기로 열 폴더 경로 지정">📍</button><button class="local-link-icon-btn" title="이름 변경">✏️</button><button class="local-link-icon-btn" title="삭제">✕</button>`;
     const openThis=()=>{if(link.winPath)openInExplorer(link.winPath);else if(link.handleId)openFolderHandle(link.handleId);else if(link.path)window.open(link.path,'_blank','noopener');};
     // 행(폴더 이름/아이콘) 클릭 → 바로 열기
