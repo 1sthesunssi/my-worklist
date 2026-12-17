@@ -2477,7 +2477,7 @@ a.wl-site:hover{text-decoration:underline}
       <button onclick="closeMoreMenu();findHeavyCards()"><span>무거운 카드 찾기</span></button>
       <div class="mm-sep"></div>
       <button onclick="closeMoreMenu();exportAllXlsx()"><span>📊 엑셀로 내보내기</span></button>
-      <button onclick="closeMoreMenu();cfAutoLink()"><span>📁 고객 폴더 자동 연결</span></button>
+      <button onclick="closeMoreMenu();cfAutoLink()"><span>📁 고객 폴더 자동 연결</span></button><button onclick="closeMoreMenu();cfSetWinDrive()"><span>🗂️ 이 PC의 구글 드라이브 위치</span></button>
     </div>
   </div>
 </div>
@@ -7388,6 +7388,22 @@ function setWinPath(link,card){
 const CF_ROOT_NAME='가입자_개인',CF_BOARD_NAME='개인_고객정보';
 const CF_URL='https://drive.google.com/drive/folders/';
 const cfIsDrive=l=>!!(l&&l.path&&l.path.indexOf(CF_URL)===0);
+// PC에서는 탐색기로(구글 드라이브 데스크톱 폴더), 폰에서는 드라이브 웹/앱으로 열어요.
+const cfIsPhone=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform||''));
+const CF_WIN_DEFAULT='G:\\내 드라이브';
+function cfWinDrive(){return localStorage.getItem('cf_win_drive')||CF_WIN_DEFAULT;}
+function cfWinPath(f){
+  if(!f||!f.dir)return '';
+  const p=cfWinDrive().replace(/\\+$/,'')+'\\'+f.dir.concat([f.name]).join('\\');
+  return winPathOk(p)?p:'';
+}
+function cfSetWinDrive(){
+  const v=prompt('이 PC에서 구글 드라이브 "내 드라이브"가 있는 곳을 적어 주세요.\n(파일 탐색기에서 내 드라이브를 열고 주소창을 복사해 붙여 넣으면 돼요)\n예: G:\\내 드라이브',cfWinDrive());
+  if(v===null)return;const t=v.trim().replace(/^"|"$/g,'');
+  if(!winPathOk(t)){showToast('⚠️','경로 모양이 달라요. 예: G:\\내 드라이브',4000);return;}
+  localStorage.setItem('cf_win_drive',t);
+  showToast('✅','이 PC의 드라이브 위치를 바꿨어요: '+t,3500);
+}
 function cfName(title){const m=String(title||'').match(/^\s*([가-힣]{2,4})/);return m?m[1]:'';}
 function cfFindBoard(){
   const norm=s=>String(s||'').replace(/[\s_]/g,'');
@@ -7408,7 +7424,9 @@ async function cfFoldersUnder(rootId){
   const all=[];
   for(let i=0;i<inits.length;i+=20){   // ㄱ·ㄴ·ㄷ… 폴더 안의 고객 폴더(한 번에 20개 폴더씩 물어봐요)
     const part=inits.slice(i,i+20).map(f=>"'"+f.id+"' in parents").join(' or ');
-    (await cfListFolders('('+part+')')).forEach(f=>{if(f.name.indexOf('개인정보')<0)all.push({id:f.id,name:f.name.trim()});});
+    (await cfListFolders('('+part+')')).forEach(f=>{if(f.name.indexOf('개인정보')<0){
+      const par=inits.find(x=>f.parents&&f.parents.indexOf(x.id)>=0);
+      all.push({id:f.id,name:f.name.trim(),init:par?par.name:''});}});
   }
   return all;
 }
@@ -7423,9 +7441,18 @@ async function cfLoadCustomerFolders(names){
     const score=names.filter(n=>cfCandidates(n,folders).strict.length>0).length;
     if(!best||score>best.score||(score===best.score&&folders.length>best.folders.length))best={root:r,folders,score};
   }
-  let label=CF_ROOT_NAME;
-  try{const p=best.root.parents&&best.root.parents[0];
-    if(p){const j=await (await aiApi('files/'+encodeURIComponent(p)+'?fields=name')).json();if(j.name)label=j.name+' › '+CF_ROOT_NAME;}}catch(e){}
+  let label=CF_ROOT_NAME,dir=null;
+  try{
+    const chain=[CF_ROOT_NAME];let p=best.root.parents&&best.root.parents[0];
+    for(let k=0;p&&k<8;k++){
+      const j=await (await aiApi('files/'+encodeURIComponent(p)+'?fields=name,parents')).json();
+      if(!j.parents||!j.parents.length)break;   // 맨 위 '내 드라이브'에 닿으면 멈춰요
+      chain.unshift(j.name);p=j.parents[0];
+    }
+    if(chain.length>1)label=chain[chain.length-2]+' › '+CF_ROOT_NAME;
+    dir=chain;
+  }catch(e){}
+  best.folders.forEach(f=>{f.dir=dir&&f.init?dir.concat([f.init]):null;});
   return {folders:best.folders,label,roots:roots.length};
 }
 function cfCandidates(name,folders){
@@ -7439,7 +7466,8 @@ function cfCandidates(name,folders){
 function cfAttach(card,f){
   card.localLinks=card.localLinks||[];
   if(card.localLinks.some(l=>l.path===CF_URL+f.id))return false;
-  card.localLinks.push({id:uid(),name:f.name,path:CF_URL+f.id,auto:true});
+  const lk={id:uid(),name:f.name,path:CF_URL+f.id,auto:true};const wp=cfWinPath(f);if(wp)lk.winPath=wp;
+  card.localLinks.push(lk);
   card.cfPick=f.id;return true;
 }
 async function cfAutoLink(){
@@ -7452,8 +7480,12 @@ async function cfAutoLink(){
   try{src=await cfLoadCustomerFolders(cardNames);folders=src.folders;}
   catch(e){showToast('⚠️',e.message==='login'?'구글 로그인이 풀렸어요. 다시 눌러 주세요.':(e.message||'드라이브를 읽지 못했어요.'),5000);return;}
   const byId={};folders.forEach(f=>byId[f.id]=f);
-  let linked=0,already=0,skipped=0;const none=[],picks=[];
+  let linked=0,already=0,skipped=0,winAdded=0;const none=[],picks=[];
   b.columns.forEach(col=>col.cards.forEach(card=>{
+    (card.localLinks||[]).forEach(l=>{   // 전에 붙인 드라이브 링크에 탐색기 경로 채우기
+      if(!cfIsDrive(l)||l.winPath)return;const f=byId[l.path.slice(CF_URL.length)];
+      const wp=f&&cfWinPath(f);if(wp){l.winPath=wp;winAdded++;}
+    });
     const name=cfName(card.title);if(!name){none.push(card.title||'(제목 없음)');return;}
     if((card.localLinks||[]).some(cfIsDrive)){already++;return;}
     if(card.cfPick==='none'){skipped++;return;}
@@ -7464,7 +7496,7 @@ async function cfAutoLink(){
     else none.push(name);
   }));
   saveState();
-  cfShowPicks(picks,acc=>cfSummary({linked,already,skipped,none,pickCount:picks.length,src},acc),{linked:0,left:0});
+  cfShowPicks(picks,acc=>cfSummary({linked,already,skipped,none,pickCount:picks.length,src,winAdded},acc),{linked:0,left:0});
 }
 function cfOverlay(html){
   const d=document.createElement('div');
@@ -7498,10 +7530,12 @@ function cfSummary(s,acc){
   const d=cfOverlay('<div style="font-size:18px;font-weight:800;margin-bottom:10px">📁 고객 폴더 연결 결과</div>'
     +'<div style="font-size:14px;line-height:1.9">✅ 새로 연결: <b>'+total+'</b>장'
     +(s.already?'<br>☑️ 이미 연결돼 있던 카드: '+s.already+'장':'')
+    +(s.winAdded?'<br>🗂️ 탐색기로 열리게 바꾼 폴더: '+s.winAdded+'개':'')
     +(s.skipped?'<br>⏭️ "연결 안 함"으로 고른 카드: '+s.skipped+'장':'')
     +(s.pickCount?'<br>🤔 이름이 겹쳐 고른 카드: '+(s.pickCount-(acc.left||0))+'장'+(acc.left?' (남은 '+acc.left+'장은 다음에 다시 물어봐요)':''):'')
     +'<br>❓ 폴더를 못 찾은 카드: '+s.none.length+'장</div>'
     +(s.src?'<div style="font-size:12px;color:#5e6c84;margin-top:8px">읽은 드라이브 폴더: '+esc(s.src.label)+' (고객 폴더 '+s.src.folders.length+'개)</div>':'')
+    +'<div style="font-size:12px;color:#5e6c84;margin-top:4px">PC에서는 '+esc(cfWinDrive())+' 아래 폴더가 탐색기로 열려요. 폰에서는 드라이브로 열려요.</div>'
     +(s.none.length?'<div style="font-size:12.5px;color:#5e6c84;margin-top:6px;line-height:1.6">'+s.none.map(esc).join(', ')+'</div>':'')
     +'<button data-a="ok" style="margin-top:14px;width:100%;border:0;background:#0052cc;color:#fff;border-radius:9px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">확인</button>');
   d.addEventListener('click',e=>{if(e.target.closest('button')||e.target===d)d.remove();});
@@ -7514,9 +7548,10 @@ function renderLocalLinks(card){
   card.localLinks.forEach((link,idx)=>{
     const row=document.createElement('div');row.className='local-link-row';row.style.cursor='pointer';
     const safeN=esc(link.name||'폴더');
-    const subText=link.winPath?'📍 '+esc(link.winPath):(link.handleId?'📌 이 PC·이 브라우저에서만 열 수 있어요 (📍로 경로를 지정하면 탐색기로 열려요)':(cfIsDrive(link)?'☁️ 구글 드라이브 폴더 — 누르면 새 탭으로 열려요':esc(link.path||'')));
-    row.innerHTML=`<span style="font-size:18px">📂</span><div style="flex:1;min-width:0"><span class="local-link-title">${safeN}</span><span class="local-link-sub">${subText}</span></div><button class="local-link-icon-btn" title="탐색기로 열 폴더 경로 지정">📍</button><button class="local-link-icon-btn" title="이름 변경">✏️</button><button class="local-link-icon-btn" title="삭제">✕</button>`;
-    const openThis=()=>{if(link.winPath)openInExplorer(link.winPath);else if(link.handleId)openFolderHandle(link.handleId);else if(link.path)window.open(link.path,'_blank','noopener');};
+    const both=cfIsDrive(link)&&link.winPath;
+    const subText=both?'🗂️ PC는 탐색기로, 📱 폰은 드라이브로 열려요':link.winPath?'📍 '+esc(link.winPath):(link.handleId?'📌 이 PC·이 브라우저에서만 열 수 있어요 (📍로 경로를 지정하면 탐색기로 열려요)':(cfIsDrive(link)?'☁️ 구글 드라이브 폴더 — 누르면 새 탭으로 열려요':esc(link.path||'')));
+    row.innerHTML=`<span style="font-size:18px">📂</span><div style="flex:1;min-width:0"><span class="local-link-title">${safeN}</span><span class="local-link-sub">${subText}</span></div><button class="local-link-icon-btn" title="탐색기로 열 폴더 경로 지정">📍</button><button class="local-link-icon-btn" title="이름 변경">✏️</button><button class="local-link-icon-btn" title="삭제">✕</button>${both?'<button class="local-link-icon-btn cf-web-btn" title="드라이브 웹에서 열기">☁️</button>':''}`;
+    const openThis=()=>{if(both&&cfIsPhone())window.open(link.path,'_blank','noopener');else if(link.winPath)openInExplorer(link.winPath);else if(link.handleId)openFolderHandle(link.handleId);else if(link.path)window.open(link.path,'_blank','noopener');};
     // 행(폴더 이름/아이콘) 클릭 → 바로 열기
     row.addEventListener('click',openThis);
     const titleEl=row.querySelector('.local-link-title');
@@ -7533,6 +7568,7 @@ function renderLocalLinks(card){
       inp.addEventListener('blur',fin);
       inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')inp.blur();if(ev.key==='Escape'){inp.value=link.name||'';inp.blur();}});
     });
+    const webBtn=row.querySelector('.cf-web-btn');if(webBtn)webBtn.addEventListener('click',e=>{e.stopPropagation();window.open(link.path,'_blank','noopener');});
     btns[2].addEventListener('click',e=>{e.stopPropagation();card.localLinks.splice(idx,1);if(link.handleId)idbDeleteHandle(link.handleId).catch(()=>{});saveState();renderLocalLinks(card);});
     container.appendChild(row);
   });
