@@ -2295,6 +2295,17 @@ a.wl-site:hover{text-decoration:underline}
 .ci-sub{margin-top:6px;padding-top:6px;border-top:1px dashed #e4e7eb}
 .ci-sub .ci-row{font-size:13px;color:#505f79}
 .ci-note-lab{font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+.ci-pol-btn{margin-left:auto;font-size:12px;font-weight:800;padding:5px 11px;border-radius:8px;background:#e9f2ff;color:#0c3d8a;border:1.5px solid #0c66e4;cursor:pointer}
+#ci-pol-paste{margin:6px 0;border:2px dashed #85b8ff;background:#f3f8ff;border-radius:10px;padding:14px;text-align:center;font-size:13px;color:#0c3d8a;outline:none}
+#ci-pol-paste:focus{border-color:#0c66e4;background:#e9f2ff}
+#ci-pol-status{margin:6px 0;font-size:13px;color:#0c3d8a;font-weight:700}
+.ci-pol-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.ci-pol-tbl th{background:#f4f5f7;color:#44546f;font-weight:700;padding:6px 5px;text-align:left;border-bottom:1px solid #dfe3e8;white-space:nowrap}
+.ci-pol-tbl td{padding:5px;border-bottom:1px solid #f0f1f3;vertical-align:top}
+.ci-pol-tbl input[data-pk]{border:1px solid #d5dae1;border-radius:6px;padding:4px 6px;font-size:12px;font-family:inherit;box-sizing:border-box;margin-right:3px}
+.ci-pol-tbl tr.mask td{background:#fafafa;color:#6b778c}
+.ci-pol-tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#fff1f0;color:#ae2a20;border:1px solid #f87168;margin-right:4px}
+.ci-pol-cut{color:#b65c02;font-size:10.5px;font-weight:700;margin-top:2px}
 #ci-note{width:100%;box-sizing:border-box;min-height:64px;border:1px solid #d5dae1;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.6;font-family:inherit;resize:vertical}
 #ci-paste{margin-top:8px;padding:16px;border:2px dashed #b3bac5;border-radius:10px;text-align:center;font-size:13.5px;color:#505f79;outline:none;line-height:1.7}
 #ci-paste:focus{border-color:var(--accent);background:rgba(0,82,204,.04)}
@@ -2770,7 +2781,10 @@ a.wl-site:hover{text-decoration:underline}
           <div id="ci-status" style="display:none"></div>
           <div id="ci-confirm" style="display:none"></div>
           <div id="ci-edit" style="display:none"></div>
-          <div class="ci-note-lab">📝 가입보험 (직접 적는 메모)</div>
+          <div class="ci-note-lab" style="display:flex;align-items:center;gap:8px">📝 가입보험 (직접 적는 메모)<button type="button" class="ci-pol-btn" onclick="ciPolOpen()">📑 계약 캡처로 입력</button></div>
+          <div id="ci-pol-paste" tabindex="0" style="display:none">여기를 한 번 누르고 <b>Ctrl+V</b>로 DB <b>계약요약</b> 화면 캡처를 붙여 넣어 주세요.<br><span style="font-size:12px">표 머리글(증권/차량번호·상품명…)이 나오게, 상품명 칸은 넓혀서 캡처해 주세요 · <label style="text-decoration:underline;cursor:pointer">사진 파일 고르기<input type="file" id="ci-pol-file" accept="image/*" style="display:none"></label> · <a href="javascript:void(0)" onclick="ciPolClose()">닫기</a></span></div>
+          <div id="ci-pol-status" style="display:none"></div>
+          <div id="ci-pol-confirm" style="display:none"></div>
           <textarea id="ci-note" placeholder="예: 자동차 DB 11/20 만기, 실손(타사)…"></textarea>
         </div>
         <div id="desc-section">
@@ -12358,7 +12372,7 @@ function ciRows(card){
 function ciRender(card){
   const sec=document.getElementById('modal-cinfo-section');if(!sec)return;
   sec.style.display=(ciHas(card)||ciOpen)?'':'none';
-  ['ci-paste','ci-confirm','ci-edit','ci-status','ci-link-box'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});
+  ['ci-paste','ci-confirm','ci-edit','ci-status','ci-link-box','ci-pol-paste','ci-pol-confirm','ci-pol-status'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});
   ciRows(card);
   const n=document.getElementById('ci-note');if(n&&document.activeElement!==n)n.value=ciData(card).note||'';
 }
@@ -12582,6 +12596,173 @@ async function ciRead(file){
     showToast('⚠️',(e&&e.message)||'캡처를 읽지 못했어요. 직접 입력해 주세요.',6000);
   }
 }
+/* ── 가입보험: 보험사 '계약요약' 화면 캡처 → 계약 한 줄씩 가입보험 메모에 덧붙이기 (2026-12-18) ── */
+let ciPolPending=null;
+function ciPolOpen(){
+  ciOpen=true;const card=getActiveCard();if(card)ciRender(card);
+  document.getElementById('modal-cinfo-section').style.display='';
+  ['ci-paste','ci-confirm','ci-edit','ci-pol-confirm'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});
+  const p=document.getElementById('ci-pol-paste');p.style.display='';setTimeout(()=>p.focus(),30);
+}
+function ciPolClose(){ciPolPending=null;['ci-pol-paste','ci-pol-confirm','ci-pol-status'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});}
+document.addEventListener('paste',e=>{
+  const p=document.getElementById('ci-pol-paste');if(!p||p.style.display==='none')return;
+  if(e.target&&e.target.closest&&e.target.closest('#modal-desc-input,input,textarea'))return;
+  const items=e.clipboardData&&e.clipboardData.items;if(!items)return;
+  let f=null;for(const it of items){if(it.type&&it.type.indexOf('image/')===0){f=it.getAsFile();break;}}
+  if(!f)return;e.preventDefault();ciPolRead(f);
+});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='ci-pol-file'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];e.target.value='';ciPolRead(f);}});
+// 표 머리글 (왼쪽→오른쪽). 읽지 않는 칸도 칸 경계를 잡는 데 씁니다
+const CI_POLH=[['no',/증권|차량번/],['prod',/상품명/],['owner',/^계약자/],['ins',/피보험/],['b1',/사망/],['b2',/^만기/],['b3',/생존/],['kind',/종목/],['term',/보험기간|기간/],['prem',/^보험료/],['st',/^계약상태/],['st2',/세부/],['pm',/납입월/],['how',/납입방법|방법/],['post',/우편물|수령처/],['agent',/취급자/]];
+async function ciPolRead(file){
+  const st=document.getElementById('ci-pol-status');
+  const say=t=>{st.textContent=t;st.style.display=t?'':'none';};
+  try{
+    say('사진 읽는 도구를 준비하고 있어요… (처음 한 번은 시간이 좀 걸려요)');
+    const w=await ciWorker(say);
+    const cv=await ciToCanvas(file);
+    say('계약 표를 찾는 중…');
+    const rows=await ciPolExtract(w,cv,say);
+    say('');ciPolShow(rows);
+  }catch(e){
+    console.error('ci-pol',e);say('');
+    showToast('⚠️',(e&&e.message)||'계약 표를 읽지 못했어요. 직접 적어 주세요.',6000);
+  }
+}
+// 표의 칸 선(옅은 회색 세로·가로줄)을 그림에서 직접 찾습니다
+function ciPolLines(cv,vertical,a0,a1,b0,b1){
+  const g=cv.getContext('2d');a0=Math.max(0,Math.round(a0));a1=Math.min(vertical?cv.width:cv.height,Math.round(a1));b0=Math.max(0,Math.round(b0));b1=Math.min(vertical?cv.height:cv.width,Math.round(b1));
+  if(a1-a0<5||b1-b0<5)return[];
+  const d=vertical?g.getImageData(a0,b0,a1-a0,b1-b0):g.getImageData(b0,a0,b1-b0,a1-a0),W=d.width,Hh=d.height,px=d.data;
+  const n=vertical?W:Hh,m=vertical?Hh:W,fr=new Float32Array(n);
+  for(let i=0;i<n;i++){let c=0;for(let j=0;j<m;j++){const o=vertical?(j*W+i)*4:(i*W+j)*4;const v=(px[o]*299+px[o+1]*587+px[o+2]*114)/1000;if(v>=150&&v<240)c++;}fr[i]=c/m;}
+  const hits=[];for(let i=3;i<n-3;i++){if(fr[i]>=0.85&&fr[i]-Math.max(fr[i-3],fr[i+3])>0.4)hits.push(i+a0);}
+  const out=[];for(const h of hits){if(out.length&&h-out[out.length-1].e<=2)out[out.length-1].e=h;else out.push({s:h,e:h});}
+  return out.map(o=>(o.s+o.e)/2);
+}
+async function ciPolExtract(w,cv,say){
+  const sc=cv.width<2000?2:1;
+  await w.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});
+  const r=await w.recognize(ciResize(cv,sc),{},{blocks:true});
+  const words=[];
+  for(const b of(r.data.blocks||[]))for(const p of(b.paragraphs||[]))for(const l of(p.lines||[]))for(const wd of(l.words||[])){
+    const t=String(wd.text||'').trim();if(!t)continue;
+    words.push({t,x0:wd.bbox.x0/sc,x1:wd.bbox.x1/sc,y0:wd.bbox.y0/sc,y1:wd.bbox.y1/sc});
+  }
+  // 한글은 글자마다 따로 잡히는 일이 많아서, 같은 줄에서 바짝 붙은 글자를 한 낱말로 합칩니다
+  const merged=[];
+  {const sep=/^[_|、,.\[\]()]+$/;const ws=words.filter(x=>!sep.test(x.t)).sort((a,b)=>(a.y0+a.y1)/2-(b.y0+b.y1)/2);
+   const rowsW=[];for(const x of ws){const cy=(x.y0+x.y1)/2,R=rowsW[rowsW.length-1];if(R&&Math.abs(cy-R.cy)<(x.y1-x.y0)*0.6)R.ws.push(x);else rowsW.push({cy,ws:[x]});}
+   for(const R of rowsW){R.ws.sort((a,b)=>a.x0-b.x0);let cur=null;for(const x of R.ws){const h=x.y1-x.y0;if(cur&&x.x0-cur.x1<h*0.85){cur.t+=x.t;cur.x1=x.x1;cur.y0=Math.min(cur.y0,x.y0);cur.y1=Math.max(cur.y1,x.y1);}else{if(cur)merged.push(cur);cur=Object.assign({},x);}}if(cur)merged.push(cur);}}
+  // 머리글 줄: '상품명' 글자를 기준으로 위아래 한 줄 반 안쪽
+  const pm=merged.find(x=>/상품명/.test(x.t));
+  if(!pm)throw Error('계약요약 표의 머리글("상품명")을 찾지 못했어요. 표 머리글이 나오게 다시 캡처해 주세요.');
+  const lh=Math.max(8,pm.y1-pm.y0);
+  const near=merged.filter(x=>x.y0>pm.y0-lh*1.8&&x.y1<pm.y1+lh*1.8);
+  const H={};
+  for(const [k,re] of CI_POLH){const hit=near.filter(x=>re.test(x.t)&&!Object.values(H).includes(x)).sort((a,b)=>a.x0-b.x0)[0];if(hit)H[k]=hit;}
+  ['no','owner','ins','term','prem'].forEach(k=>{if(!H[k])throw Error('표 머리글을 다 찾지 못했어요. 칸 이름이 모두 보이게 다시 캡처해 주세요.');});
+  const cols=Object.keys(H).map(k=>({k,cx:(H[k].x0+H[k].x1)/2})).sort((a,b)=>a.cx-b.cx);
+  cols.forEach((c,i)=>{
+    const L=i>0?(cols[i-1].cx+c.cx)/2:null,R=i<cols.length-1?(c.cx+cols[i+1].cx)/2:null;
+    c.l=L!=null?L:c.cx-(R-c.cx);c.r=R!=null?Math.min(R,c.cx+(c.cx-c.l)*1.25):c.cx+(c.cx-c.l);
+  });
+  const C={};cols.forEach(c=>C[c.k]=c);
+  // 본문 줄: 머리글 아래 글자들을 높이로 묶습니다
+  const hb=Math.max(...Object.values(H).map(x=>x.y1));
+  const body=words.filter(x=>x.y0>hb+lh*0.4&&(x.x0+x.x1)/2>cols[0].l&&(x.x0+x.x1)/2<cols[cols.length-1].r).sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1));
+  const lines=[];
+  for(const x of body){const cy=(x.y0+x.y1)/2,L=lines[lines.length-1];if(L&&cy-L.cy<lh*0.9){L.ws.push(x);L.y0=Math.min(L.y0,x.y0);L.y1=Math.max(L.y1,x.y1);}else lines.push({cy,y0:x.y0,y1:x.y1,ws:[x]});}
+  const rowsRaw=lines.filter(L=>L.ws.length>=2).slice(0,20);
+  if(!rowsRaw.length)throw Error('계약 줄을 찾지 못했어요. 표 아래 계약 줄까지 나오게 캡처해 주세요.');
+  // 칸 선이 보이면 그 선을 칸 경계로 씁니다 (글자 위치로 짐작하는 것보다 정확)
+  const by0=rowsRaw[0].y0-lh*0.3,by1=rowsRaw[rowsRaw.length-1].y1+lh*0.3;
+  const vl=ciPolLines(cv,true,0,cv.width,by0,by1);
+  if(vl.length>=4){
+    const edges=[0,...vl,cv.width];
+    cols.forEach(c=>{for(let i=0;i<edges.length-1;i++){if(c.cx>=edges[i]&&c.cx<edges[i+1]){c.l=edges[i];c.r=edges[i+1];break;}}});
+  }
+  const hl=ciPolLines(cv,false,hb,cv.height,cols[0].l,cols[cols.length-1].r);
+  rowsRaw.forEach(L=>{const cy=(L.y0+L.y1)/2;const up=hl.filter(y=>y<cy).pop(),dn=hl.find(y=>y>cy);if(up!=null&&dn!=null&&dn-up<lh*4){L.gy0=up;L.gy1=dn;}});
+  const cell=async(c,L,opt)=>{
+    if(!c)return'';
+    const pad=lh*0.45,x0=Math.max(0,Math.round(c.l+2)),x1=Math.min(cv.width,Math.round(c.r-2)),y0=Math.max(0,Math.round(L.gy0!=null?L.gy0+2:L.y0-pad)),y1=Math.min(cv.height,Math.round(L.gy1!=null?L.gy1-2:L.y1+pad));
+    if(x1-x0<4||y1-y0<4)return'';
+    const m=document.createElement('canvas');m.width=x1-x0;m.height=y1-y0;m.getContext('2d').drawImage(cv,x0,y0,x1-x0,y1-y0,0,0,x1-x0,y1-y0);
+    const k=Math.max(1,Math.min(5,80/m.height));
+    await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:opt&&opt.wl||''});
+    let big=ciStretch(ciResize(m,k));if(opt&&opt.bin)big=ciBinPad(big);
+    const rr=await w.recognize(big);
+    return String(rr.data.text||'').replace(/\s+/g,' ').trim();
+  };
+  const out=[];
+  for(let i=0;i<rowsRaw.length;i++){
+    const L=rowsRaw[i];say('계약 줄 읽는 중… '+(i+1)+'/'+rowsRaw.length);
+    const owner=(await cell(C.owner,L)).replace(/\s/g,'');
+    const prod=(await cell(C.prod,L));
+    // 증권번호는 밑줄(링크) 때문에 숫자를 잘못 읽기 쉬워서, 숫자 전용으로 한 번 더 읽어 봅니다
+    let no=(await cell(C.no,L,{wl:'0123456789',bin:1})).replace(/\s/g,'');
+    if(!/^\d{8,}$/.test(no))no=(await cell(C.no,L)).replace(/\s/g,'');
+    // 다른 설계사 계약은 보험사가 별표로 가려요 → 이름이 한글이 아니고 번호도 없으면 가린 줄로 봅니다
+    const masked=!/[가-힣]/.test(owner)||!(/\d{6,}/.test(no)||/\d+[가-힣]\d{3,4}/.test(no));
+    const prodCut=/[\[(][^\])]*$|[ㄱ-ㅎㅏ-ㅣ]$/.test(prod);
+    const prodT=prod.replace(/[*|]+/g,'').replace(/[\[(][^\])]*$/,'').replace(/[ㄱ-ㅎㅏ-ㅣ]+$/,'').replace(/[^0-9A-Za-z가-힣)\]]+$/,'').trim();
+    if(masked){out.push({masked:true,prod:prodT,cut:prodCut});continue;}
+    const ins=(await cell(C.ins,L)).replace(/\s/g,'');
+    const term=(await cell(C.term,L,{wl:'0123456789.~-'})).replace(/\s/g,'').replace(/-/g,'~');
+    const prem=(await cell(C.prem,L,{wl:'0123456789,'})).replace(/\s/g,'');
+    const how=(await cell(C.how,L)).replace(/\s/g,'');
+    const clean=v=>v.replace(/^[^0-9A-Za-z가-힣(]+|[^0-9A-Za-z가-힣)\]]+$/g,'');
+    out.push({no:clean(no),prod:prodT,cut:prodCut,owner:clean(owner),ins:clean(ins),term:term.replace(/^[^0-9]+|[^0-9]+$/g,''),prem:prem.replace(/^[^0-9]+|[^0-9]+$/g,''),how:(how.match(/월납|연납|년납|일시납|3개월납|6개월납|분기납|반기납/)||[how])[0],car:/[가-힣]/.test(no)});
+  }
+  return out;
+}
+function ciPolLine(r){
+  if(r.masked)return'· (타 설계사) '+(r.prod||'계약');
+  const parts=[r.prod||'(상품명)'];
+  if(r.no)parts.push((r.car?'차량 ':'증권 ')+r.no);
+  if(r.owner||r.ins)parts.push('계약 '+(r.owner||'?')+' / 피보험 '+(r.ins||'?'));
+  if(r.term)parts.push(r.term);
+  if(r.prem)parts.push(r.prem.replace(/원$/,'')+'원'+(r.how?' '+r.how:''));
+  return'· '+parts.join(' · ');
+}
+function ciPolShow(rows){
+  ciPolPending=rows;
+  document.getElementById('ci-pol-paste').style.display='none';
+  const e=ciEsc,box=document.getElementById('ci-pol-confirm');
+  const inp=(i,k,v,w)=>'<input data-pi="'+i+'" data-pk="'+k+'" value="'+e(v||'')+'" style="width:'+w+'">';
+  const tr=rows.map((r,i)=>r.masked
+    ?'<tr class="mask"><td><input type="checkbox" data-pc="'+i+'" checked></td><td colspan="6"><span class="ci-pol-tag">타 설계사 계약</span> '+inp(i,'prod',r.prod,'60%')+(r.cut?' <span class="ci-pol-cut" style="display:inline">⚠ 잘림</span>':'')+' <span style="color:var(--muted);font-size:11.5px">나머지는 보험사가 가려 둠</span></td></tr>'
+    :'<tr><td><input type="checkbox" data-pc="'+i+'" checked></td><td>'+inp(i,'no',r.no,'110px')+'</td><td>'+inp(i,'prod',r.prod,'150px')+(r.cut?'<div class="ci-pol-cut">⚠ 화면에서 잘렸어요 · 고쳐 주세요</div>':'')+'</td><td>'+inp(i,'owner',r.owner,'64px')+'</td><td>'+inp(i,'ins',r.ins,'64px')+'</td><td>'+inp(i,'term',r.term,'130px')+'</td><td>'+inp(i,'prem',r.prem,'72px')+inp(i,'how',r.how,'44px')+'</td></tr>').join('');
+  box.innerHTML='<div style="font-size:14px;font-weight:700;margin:8px 0 4px">📑 계약 '+rows.length+'건을 읽었어요. 틀린 곳만 고쳐 주세요</div>'
+   +'<div style="overflow-x:auto"><table class="ci-pol-tbl"><tr><th></th><th>증권/차량번호</th><th>상품명</th><th>계약자</th><th>피보험자</th><th>보험기간</th><th>보험료</th></tr>'+tr+'</table></div>'
+   +'<div style="font-size:12px;color:var(--muted);margin-top:6px">기존 메모는 지우지 않고 아래에 덧붙여요. 같은 증권번호가 이미 있으면 그 줄만 새로 바꿔요. 넣기 싫은 줄은 ☑를 풀어 주세요.</div>'
+   +'<div class="ci-acts"><button type="button" class="ci-btn" onclick="ciPolClose()">취소</button><button type="button" class="ci-btn ci-save" onclick="ciPolSave()">💾 저장</button></div>';
+  box.style.display='';
+}
+function ciPolSave(){
+  const card=getActiveCard();if(!card||!ciPolPending)return;
+  const rows=ciPolPending.map(r=>Object.assign({},r));
+  document.querySelectorAll('#ci-pol-confirm [data-pk]').forEach(x=>{rows[+x.dataset.pi][x.dataset.pk]=x.value.trim();});
+  const on=new Set([...document.querySelectorAll('#ci-pol-confirm [data-pc]')].filter(x=>x.checked).map(x=>+x.dataset.pc));
+  card.cinfo=card.cinfo||{};
+  let lines=String(card.cinfo.note||'').split('\n');
+  let n=0;
+  rows.forEach((r,i)=>{
+    if(!on.has(i))return;
+    r.car=/[가-힣]/.test(r.no||'');
+    const line=ciPolLine(r);
+    if(r.no){const key=r.no.replace(/\s/g,'');lines=lines.filter(l=>l.replace(/\s/g,'').indexOf(key)<0);}
+    if(lines.includes(line))return;
+    lines.push(line);n++;
+  });
+  card.cinfo.note=lines.join('\n').replace(/^\n+/,'');
+  const ta=document.getElementById('ci-note');if(ta)ta.value=card.cinfo.note;
+  saveState();ciPolClose();
+  showToast('📑',n?('가입보험에 계약 '+n+'건을 넣었어요'):'새로 넣을 계약이 없었어요',3000);
+}
+
 /* ── 확인 화면: 읽은 값 + 원본 조각을 나란히, 틀린 곳만 고쳐서 반영 ── */
 function ciShowConfirm(out){
   ciPending=out;
