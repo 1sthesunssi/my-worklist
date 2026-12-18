@@ -2305,6 +2305,9 @@ a.wl-site:hover{text-decoration:underline}
 .ci-cf-row img{max-width:240px;max-height:34px;border:1px solid #e4e7eb;border-radius:4px;display:block;margin-bottom:3px}
 .ci-cf-row .ci-flag{font-size:11.5px;color:#974f0c}
 .ci-cf-row.empty input{border-style:dashed}
+/* 고객정보 저장 버튼: 빨간 바탕 흰 글씨로 크게 (계약 확정 버튼과 헷갈리지 않게, 2026-12-18) */
+.ci-btn.ci-save{background:#c9372c;border:2px solid #c9372c;color:#fff;font-weight:800;font-size:14.5px;padding:9px 22px;border-radius:9px;box-shadow:0 3px 10px rgba(201,55,44,.35)}
+.ci-btn.ci-save:hover{background:#ae2a20;border-color:#ae2a20}
 .ci-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .ci-ed-grid{display:grid;grid-template-columns:72px 1fr;gap:6px 8px;align-items:center;font-size:13.5px}
 .ci-ed-grid input,.ci-ed-grid textarea{width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid #c1c7d0;border-radius:6px;font-size:13.5px;font-family:inherit}
@@ -12601,7 +12604,7 @@ function ciShowConfirm(out){
   R('cardNo','카드번호',F.cardNo||'',I.cardNo,'');
   R('remark','비고',F.remark||'',I.remark,'');
   const box=document.getElementById('ci-confirm');
-  box.innerHTML='<div style="font-size:14px;font-weight:700;margin:8px 0 4px">📋 캡처를 읽었어요. 틀린 곳만 고쳐 주세요</div>'+rows.join('')+'<div style="font-size:12px;color:var(--muted);margin-top:6px"><label style="display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px;color:#344563;cursor:pointer"><input type="checkbox" id="ci-keep-img" checked> ☁️ 캡처 원본 그림도 아래 첨부 파일에 저장 (구글 드라이브)</label>읽은 값은 틀렸어도 그대로 채워 둬요. 고쳐서 쓰세요. 비어 있는 칸은 기존 값을 그대로 두고, 가입보험은 읽지 않아요.</div><div class="ci-acts"><button type="button" class="ci-btn" onclick="ciCancelConfirm()">취소</button><button type="button" class="ci-btn" style="border-color:var(--accent);color:var(--accent);font-weight:700" onclick="ciApply()">카드에 반영</button></div>';
+  box.innerHTML='<div style="font-size:14px;font-weight:700;margin:8px 0 4px">📋 캡처를 읽었어요. 틀린 곳만 고쳐 주세요</div>'+rows.join('')+'<div style="font-size:12px;color:var(--muted);margin-top:6px"><label style="display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px;color:#344563;cursor:pointer"><input type="checkbox" id="ci-keep-img" checked> ☁️ 캡처 원본 그림도 아래 첨부 파일에 저장 (구글 드라이브)</label>읽은 값은 틀렸어도 그대로 채워 둬요. 고쳐서 쓰세요. 비어 있는 칸은 기존 값을 그대로 두고, 가입보험은 읽지 않아요.</div><div class="ci-acts"><button type="button" class="ci-btn" onclick="ciCancelConfirm()">취소</button><button type="button" class="ci-btn ci-save" onclick="ciApply()">💾 저장 (카드에 반영)</button></div>';
   box.style.display='';
 }
 function ciCancelConfirm(){ciPending=null;document.getElementById('ci-confirm').style.display='none';}
@@ -12635,7 +12638,7 @@ function ciOpenEdit(){
   const i=ciData(card);
   const f=k=>'<span class="lb">'+CI_LABELS[k]+'</span><input type="text" data-ci-e="'+k+'" value="'+ciEsc(i[k]||'')+'">';
   const box=document.getElementById('ci-edit');
-  box.innerHTML='<div class="ci-ed-grid">'+['name','rrn','phone','email','carrier','zip','addr','job'].map(f).join('')+'<span class="lb">차량정보</span><div><div id="ci-car-list">'+((i.cars&&i.cars.length)?i.cars:[{}]).map(ciCarRowHtml).join('')+'</div><button type="button" class="ci-btn" onclick="ciAddCar()">＋ 차량 추가</button></div>'+['account','cardNo','remark'].map(k=>k==='remark'?'<span class="lb">비고</span><textarea data-ci-e="remark" rows="3">'+ciEsc(i.remark||'')+'</textarea>':f(k)).join('')+'</div><div class="ci-acts"><button type="button" class="ci-btn" onclick="document.getElementById(\'ci-edit\').style.display=\'none\'">취소</button><button type="button" class="ci-btn" style="border-color:var(--accent);color:var(--accent);font-weight:700" onclick="ciSaveEdit()">저장</button></div>';
+  box.innerHTML='<div class="ci-ed-grid">'+['name','rrn','phone','email','carrier','zip','addr','job'].map(f).join('')+'<span class="lb">차량정보</span><div><div id="ci-car-list">'+((i.cars&&i.cars.length)?i.cars:[{}]).map(ciCarRowHtml).join('')+'</div><button type="button" class="ci-btn" onclick="ciAddCar()">＋ 차량 추가</button></div>'+['account','cardNo','remark'].map(k=>k==='remark'?'<span class="lb">비고</span><textarea data-ci-e="remark" rows="3">'+ciEsc(i.remark||'')+'</textarea>':f(k)).join('')+'</div><div class="ci-acts"><button type="button" class="ci-btn" onclick="document.getElementById(\'ci-edit\').style.display=\'none\'">취소</button><button type="button" class="ci-btn ci-save" onclick="ciSaveEdit()">💾 저장</button></div>';
   box.style.display='';
 }
 function ciCarRowHtml(c){
