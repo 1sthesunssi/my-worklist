@@ -2186,7 +2186,7 @@ a.wl-site:hover{text-decoration:underline}
 .pv-banner .wv-scope{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4)}
 .pv-banner .wv-scope button{color:#fff;opacity:.8}
 .pv-banner .wv-scope button.on{background:#fff;color:#1d5fa8;opacity:1}
-.pv-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+.pv-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
 .pv-stat{background:rgba(255,255,255,.14);border-radius:10px;padding:10px 14px}
 .pv-stat .k{font-size:11.5px;opacity:.85}
 .pv-stat .v{font-size:22px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
@@ -2223,6 +2223,13 @@ a.wl-site:hover{text-decoration:underline}
 .pv-step:hover{border-color:#36b37e;color:#0d7a4f}
 .pv-step.on{background:#e6f6ee;border-color:#36b37e;color:#0d7a4f}
 .pv-arr{font-style:normal;color:#b3bac6;font-size:12px}
+.pv-vsep{width:1px;height:22px;background:#d3d9e3;margin:0 6px}
+.pv-step.hold:hover{border-color:#f59e0b;color:#b45309}
+.pv-step.hold.on{background:#fff4e0;border-color:#f59e0b;color:#b45309}
+.pv-step.rej:hover{border-color:#de350b;color:#c9372c}
+.pv-step.rej.on{background:#fdecea;border-color:#de350b;color:#c9372c}
+.pv-tag.hold{color:#b45309}
+.pv-tag.rej{color:#c9372c}
 .pv-empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:14px;line-height:1.8}
 .pv-msec{background:#f7faf9;border:1px solid #d9ece4;border-radius:12px;padding:14px 16px;margin:14px 0}
 .pv-rm{margin-left:auto;border:none;background:none;font:inherit;font-size:12px;color:#8a94a6;cursor:pointer}
@@ -6478,32 +6485,81 @@ function wvOpenCard(bid,cid,id){
 // ─── 영업 진행상황 (2026-12-23) ───
 // card.sales = {steps:{단계명:true}, product, premium, point, note} — 이 값이 있는 카드만 진행상황에 나와요.
 // 리스트 구성은 건드리지 않고, 카드마다 영업 단계를 따로 체크합니다.
-const PV_STEPS=['고객등록','설계','제안서발송','고객고민중','전자서명발송','확정','모니터링','증권발송'];
-const PV_TABS=[{k:'all',name:'전체'},{k:'consult',name:'상담·설계 중'},{k:'think',name:'고객고민중'},{k:'sign',name:'전자서명 진행'},{k:'done',name:'확정/완료'}];
-const PV_TAG={제안서발송:'제안서 발송',고객고민중:'고객 고민중',전자서명발송:'전자서명 발송',확정:'계약 확정',증권발송:'증권 발송'};
+const PV_CFG_DEFAULT={main:['설계','제안서발송','전자서명발송','확정'],out:['보류','거절']};
+const PV_CFG_CAR={main:['견적','가입'],out:['거절']};
+const PV_TAG={제안서발송:'제안서 발송',전자서명발송:'전자서명 발송',확정:'계약 확정',견적:'견적',가입:'가입 완료'};
 let pvTab='all',pvMonth='',pvQuery='';
 function pvIsSales(b){return !!b&&(b.salesMode!==undefined?!!b.salesMode:/보험/.test(b.title||''));}
-function pvNewSales(){return {steps:{'고객등록':true},product:'',premium:0,point:0,note:''};}
-function pvLast(s){let last=-1;PV_STEPS.forEach((n,i)=>{if(s&&s.steps&&s.steps[n])last=i;});return last;}
-function pvGroup(s){const l=pvLast(s);return l>=5?'done':l===4?'sign':l>=2?'think':'consult';}
-function pvTagText(s){const l=pvLast(s);if(l<0)return '상담 중';const n=PV_STEPS[l];return PV_TAG[n]||n;}
+// 보드마다 단계가 달라요: 자동차 보드는 견적→가입(+거절), 나머지는 설계→제안서→전자서명→확정(+보류·거절). b.salesStages가 있으면 그걸 우선
+function pvCfg(b){return (b&&b.salesStages)||(/자동차/.test((b&&b.title)||'')?PV_CFG_CAR:PV_CFG_DEFAULT);}
+function pvNewSales(){return {steps:{},product:'',premium:0,point:0,note:''};}
+function pvLast(s,b){const cfg=pvCfg(b);let last=-1;cfg.main.forEach((n,i)=>{if(s&&s.steps&&s.steps[n])last=i;});return last;}
+function pvGroup(s,b){
+  const cfg=pvCfg(b),st=(s&&s.steps)||{};
+  if(cfg.out.includes('거절')&&st['거절'])return 'reject';
+  if(cfg.out.includes('보류')&&st['보류'])return 'hold';
+  const l=pvLast(s,b);return l>=cfg.main.length-1?'done':'p'+Math.max(l,0);
+}
+function pvTagText(s,b){const g=pvGroup(s,b);if(g==='reject')return '거절';if(g==='hold')return '보류';const l=pvLast(s,b),m=pvCfg(b).main;if(l<0)return '상담 중';return PV_TAG[m[l]]||m[l];}
+function pvTagCls(g){return g==='done'?' ok':g==='hold'?' hold':g==='reject'?' rej':'';}
+function pvTabMatch(g,tab){return tab==='all'||(tab==='ing'?/^p/.test(g):g===tab);}
+function pvTabs(b,all){
+  if(all)return [{k:'all',name:'전체'},{k:'ing',name:'진행 중'},{k:'done',name:'확정·가입'},{k:'hold',name:'보류'},{k:'reject',name:'거절'}];
+  const cfg=pvCfg(b),m=cfg.main,t=[{k:'all',name:'전체'}];
+  for(let i=0;i<m.length-1;i++)t.push({k:'p'+i,name:i===0?m[0]+' 중':(PV_TAG[m[i]]||m[i])});
+  t.push({k:'done',name:PV_TAG[m[m.length-1]]||m[m.length-1]});
+  cfg.out.forEach(n=>t.push({k:n==='보류'?'hold':'reject',name:n}));
+  return t;
+}
 function pvWon(n){return (Number(n)||0).toLocaleString('ko-KR')+'원';}
 function pvNum(v){return Number(String(v).replace(/[^\d]/g,''))||0;}
-function pvStepsHtml(s){return PV_STEPS.map(n=>{const on=!!(s.steps&&s.steps[n]);return `<button type="button" class="pv-step${on?' on':''}" data-s="${n}">${on?'✓ ':''}${n}</button>`;}).join('<i class="pv-arr">→</i>');}
-function pvToggleStep(card,n){const s=card.sales;if(!s)return;s.steps=s.steps||{};if(s.steps[n])delete s.steps[n];else s.steps[n]=true;}
+function pvChip(s,n,cls){const on=!!(s.steps&&s.steps[n]);return `<button type="button" class="pv-step${cls?' '+cls:''}${on?' on':''}" data-s="${n}">${on?'✓ ':''}${n}</button>`;}
+function pvStepsHtml(s,b){const cfg=pvCfg(b);return cfg.main.map(n=>pvChip(s,n,'')).join('<i class="pv-arr">→</i>')+(cfg.out.length?'<span class="pv-vsep"></span>':'')+cfg.out.map(n=>pvChip(s,n,n==='보류'?'hold':'rej')).join('');}
+// 보류·거절을 누르면 이 보드의 '보류'·'거절(실패·OUT)' 리스트로 카드를 옮기고, 다시 누르면 원래 리스트로 되돌려요.
+function pvFindCol(b,name){
+  const cols=b.columns||[],pats=name==='보류'?[/보류/]:[/거절/,/실패/,/(^|_)OUT$/i];
+  for(const p of pats){const c=cols.find(c=>p.test(c.title||''));if(c)return c;}
+  return null;
+}
+function pvLocate(b,card){return (b.columns||[]).find(c=>(c.cards||[]).some(x=>x.id===card.id));}
+function pvMove(b,card,to){
+  const from=pvLocate(b,card);if(!from||!to||from.id===to.id)return false;
+  from.cards.splice(from.cards.findIndex(x=>x.id===card.id),1);to.cards.unshift(card);return true;
+}
+function pvClearOutcome(b,card){
+  const s=card.sales;if(!s)return;['보류','거절'].forEach(n=>{if(s.steps)delete s.steps[n];});
+  if(s.fromCol){
+    const back=(b.columns||[]).find(c=>c.id===s.fromCol),cur=pvLocate(b,card);
+    if(back&&cur&&cur.id!==back.id&&s.movedTo===cur.id)pvMove(b,card,back);
+    delete s.fromCol;delete s.movedTo;
+  }
+}
+function pvToggle(card,b,n){
+  const s=card.sales;if(!s||!b)return;s.steps=s.steps||{};
+  if(pvCfg(b).out.includes(n)){
+    if(s.steps[n]){pvClearOutcome(b,card);return;}
+    pvClearOutcome(b,card);s.steps[n]=true;
+    const to=pvFindCol(b,n),from=pvLocate(b,card);
+    if(!to)showToast('ℹ️',`이 보드에는 '${n}' 리스트가 없어서 옮기지 않았어요. (리스트 이름에 '${n}'이 들어 있으면 자동으로 옮겨져요)`,4500);
+    else if(from&&to.id!==from.id){s.fromCol=from.id;s.movedTo=to.id;pvMove(b,card,to);showToast('↔️',`'${to.title}' 리스트로 옮겼어요.`,2500);}
+    return;
+  }
+  if(s.steps[n])delete s.steps[n];else{s.steps[n]=true;pvClearOutcome(b,card);}
+}
 function pvRows(){return wvRows().filter(r=>r.card.sales&&(wvScope==='board'||pvIsSales(r.b)));}
 function pvRowHtml({card,b,col}){
-  const s=card.sales,g=pvGroup(s),when=card.due||(card.createdAt?wvYmd(card.createdAt):'');
+  const s=card.sales,g=pvGroup(s,b),when=card.due||(card.createdAt?wvYmd(card.createdAt):'');
   return `<div class="pv-row" data-b="${b.id}" data-c="${col.id}" data-id="${card.id}">
-    <div class="pv-top"><span class="pv-name" title="카드 열기">${esc(card.title)}</span><span class="pv-tag${g==='done'?' ok':''}">${pvTagText(s)}</span>${wvScope==='all'?`<span class="pv-bd"><span class="wv-dot" style="background:${getBoardColor(b)}"></span>${esc(b.title)} › ${esc(col.title)}</span>`:''}<span class="pv-sp"></span><button type="button" class="pv-edit">수정</button></div>
+    <div class="pv-top"><span class="pv-name" title="카드 열기">${esc(card.title)}</span><span class="pv-tag${pvTagCls(g)}">${pvTagText(s,b)}</span>${wvScope==='all'?`<span class="pv-bd"><span class="wv-dot" style="background:${getBoardColor(b)}"></span>${esc(b.title)} › ${esc(col.title)}</span>`:''}<span class="pv-sp"></span><button type="button" class="pv-edit">수정</button></div>
     <div class="pv-meta">${when?`<span>📅 ${when}</span>`:''}${s.product?`<span>📋 ${esc(s.product)}</span>`:''}${s.premium?`<b class="pv-prem">💰 ${pvWon(s.premium)}</b>`:''}${s.point?`<b class="pv-pt">수정P ${pvWon(s.point)}</b>`:''}${s.note?`<span class="pv-note">📝 ${esc(s.note)}</span>`:''}</div>
-    <div class="pv-steps">${pvStepsHtml(s)}</div></div>`;
+    <div class="pv-steps">${pvStepsHtml(s,b)}</div></div>`;
 }
 function pvVisible(rows){
-  const q=pvQuery.trim().toLowerCase();
-  let out=pvTab==='all'?rows:rows.filter(r=>pvGroup(r.card.sales)===pvTab);
+  const q=pvQuery.trim().toLowerCase(),G=r=>pvGroup(r.card.sales,r.b);
+  let out=pvTab==='all'?rows:rows.filter(r=>pvTabMatch(G(r),pvTab));
   if(q)out=out.filter(r=>[r.card.title,r.card.sales.product,r.card.sales.note,r.card.phone].some(t=>String(t||'').toLowerCase().includes(q)));
-  return out.slice().sort((a,b)=>((pvGroup(a.card.sales)==='done')-(pvGroup(b.card.sales)==='done'))||((+b.card.createdAt||0)-(+a.card.createdAt||0)));
+  const rank=r=>({done:1,hold:2,reject:3}[G(r)]||0);
+  return out.slice().sort((a,b)=>(rank(a)-rank(b))||((+b.card.createdAt||0)-(+a.card.createdAt||0)));
 }
 function pvListInner(rows){
   const vis=pvVisible(rows);
@@ -6515,27 +6571,31 @@ function pvBindList(root){
     const open=()=>wvOpenCard(r.dataset.b,r.dataset.c,r.dataset.id);
     r.querySelector('.pv-edit').onclick=open;r.querySelector('.pv-name').onclick=open;
     r.querySelectorAll('.pv-step').forEach(btn=>btn.onclick=()=>{
-      const card=wvFind(r.dataset.b,r.dataset.c,r.dataset.id);if(!card)return;
-      pvToggleStep(card,btn.dataset.s);saveState();
+      const card=wvFind(r.dataset.b,r.dataset.c,r.dataset.id),bd=state.boards.find(x=>x.id===r.dataset.b);if(!card)return;
+      pvToggle(card,bd,btn.dataset.s);renderBoard();
     });
   });
 }
 function pvRender(el){
-  const b=getBoard(),all=wvScope==='all';
+  const b=getBoard(),all=wvScope==='all',cfg=pvCfg(b),G=r=>pvGroup(r.card.sales,r.b);
   let rows=pvRows();const total=rows.length;
   const months=[...new Set(rows.filter(r=>r.card.createdAt).map(r=>wvYmd(r.card.createdAt).slice(0,7)))].sort().reverse();
   if(pvMonth&&!months.includes(pvMonth))pvMonth='';
   if(pvMonth)rows=rows.filter(r=>r.card.createdAt&&wvYmd(r.card.createdAt).slice(0,7)===pvMonth);
-  const done=rows.filter(r=>pvGroup(r.card.sales)==='done');
+  const tabs=pvTabs(b,all);if(!tabs.some(t=>t.k===pvTab))pvTab='all';
+  const done=rows.filter(r=>G(r)==='done');
+  const stopped=rows.filter(r=>['hold','reject'].includes(G(r)));
   const sum=k=>done.reduce((a,r)=>a+(Number(r.card.sales[k])||0),0);
-  const cnt={all:rows.length};PV_TABS.forEach(t=>{if(t.k!=='all')cnt[t.k]=rows.filter(r=>pvGroup(r.card.sales)===t.k).length;});
+  const cnt={};tabs.forEach(t=>{cnt[t.k]=rows.filter(r=>pvTabMatch(G(r),t.k)).length;});
+  const lastN=cfg.main[cfg.main.length-1],doneWord=all?'확정·가입':lastN==='가입'?'가입':'확정';
   const monthSel=`<select id="pv-month"><option value="">전체 기간</option>${months.map(m=>`<option value="${m}"${m===pvMonth?' selected':''}>${m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('')}</select>`;
   const stat=(k,v)=>`<div class="pv-stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  const flow=all?'보드마다 단계가 달라요 (자동차: 견적 → 가입 / 그 외: 설계 → 제안서발송 → 전자서명발송 → 확정)':cfg.main.join(' → ')+(cfg.out.length?' &nbsp;·&nbsp; '+cfg.out.join(' / '):'');
   el.innerHTML=`<div class="wv-sheet">
     <div class="pv-banner">
-      <div class="pv-banner-top"><div><h2>📋 ${all?'영업 진행상황':esc(b.title)+' 진행상황'}</h2><div class="pv-flow">${PV_STEPS.join(' → ')}</div></div>
+      <div class="pv-banner-top"><div><h2>📋 ${all?'영업 진행상황':esc(b.title)+' 진행상황'}</h2><div class="pv-flow">${flow}</div></div>
         <div class="pv-banner-tools">${wvScopeSeg()}${monthSel}</div></div>
-      <div class="pv-stats">${stat('전체 고객',rows.length+'명')}${stat('진행 중',(rows.length-done.length)+'명')}${stat('계약 확정/완료',done.length+'명')}${stat('확정 보험료 합계',pvWon(sum('premium')))}${stat('확정 수정P 합계',pvWon(sum('point')))}</div>
+      <div class="pv-stats">${stat('전체 고객',rows.length+'명')}${stat('진행 중',(rows.length-done.length-stopped.length)+'명')}${stat(doneWord,done.length+'명')}${stat(all||cfg.out.length>1?'보류·거절':'거절',stopped.length+'명')}${stat(doneWord+' 보험료 합계',pvWon(sum('premium')))}${stat(doneWord+' 수정P 합계',pvWon(sum('point')))}</div>
     </div>
     <div class="pv-bar">
       <input class="pv-search" id="pv-q" placeholder="고객명, 상품명, 메모 검색…" value="${esc(pvQuery)}">
@@ -6543,7 +6603,7 @@ function pvRender(el){
       <button type="button" class="pv-btn pri" id="pv-newbtn">+ 신규 고객 등록</button>
       <span class="pv-newform" id="pv-newform"><input id="pv-newname" placeholder="고객 이름" maxlength="40"><button type="button" class="pv-btn pri" id="pv-newok">등록</button><button type="button" class="pv-btn" id="pv-newx">✕</button></span>
     </div>
-    <div class="pv-tabs">${PV_TABS.map(t=>`<button type="button" data-t="${t.k}" class="${pvTab===t.k?'on':''}">${t.name} (${cnt[t.k]})</button>`).join('')}</div>
+    <div class="pv-tabs">${tabs.map(t=>`<button type="button" data-t="${t.k}" class="${pvTab===t.k?'on':''}">${t.name} (${cnt[t.k]})</button>`).join('')}</div>
     <div class="pv-list" id="pv-list">${total?pvListInner(rows):`<div class="pv-empty">아직 영업 진행으로 관리하는 고객이 없어요.<br><b>+ 신규 고객 등록</b>으로 새로 만들거나,<br><b>기존 카드 불러오기</b>로 이 보드의 카드를 가져오세요.</div>`}</div>
   </div>`;
   const list=el.querySelector('#pv-list');pvBindList(list);
@@ -6571,7 +6631,7 @@ function pvOpenPicker(){
   const ov=document.createElement('div');ov.id='pv-pick';
   ov.innerHTML=`<div class="pv-pbox"><div class="pv-phd"><b>기존 카드 불러오기</b><button type="button" class="pv-px">✕</button></div>
     <input class="pv-psearch" placeholder="이름 검색" autocomplete="off">
-    <div class="pv-pnote">Done·완료 리스트의 카드는 '확정'까지 체크된 상태로 들어와요.</div>
+    <div class="pv-pnote">Done 리스트는 '확정', 보류 리스트는 '보류', 실패·OUT 리스트는 '거절'로 표시돼서 들어와요.</div>
     <div class="pv-plist"></div>
     <div class="pv-pft"><span class="pv-pcnt">0명 선택</span><button type="button" class="pv-btn pri pv-pok">진행상황에 추가</button></div></div>`;
   document.body.appendChild(ov);
@@ -6590,7 +6650,12 @@ function pvOpenPicker(){
   ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
   ov.querySelector('.pv-pok').onclick=()=>{
     if(!sel.size){close();return;}
-    items.forEach(({c,col})=>{if(!sel.has(c.id))return;c.sales=pvNewSales();if(c.done||wvIsDoneList(col)){PV_STEPS.slice(0,6).forEach(n=>c.sales.steps[n]=true);}});
+    items.forEach(({c,col})=>{
+      if(!sel.has(c.id))return;c.sales=pvNewSales();const t=col.title||'';
+      if(c.done||wvIsDoneList(col))pvCfg(b).main.forEach(n=>c.sales.steps[n]=true);
+      else if(pvCfg(b).out.includes('보류')&&/보류/.test(t))c.sales.steps['보류']=true;
+      else if(pvCfg(b).out.includes('거절')&&/거절|실패|(^|_)OUT$/i.test(t))c.sales.steps['거절']=true;
+    });
     saveState();close();showToast('✅',`${sel.size}명을 진행상황에 추가했어요.`,2500);
   };
 }
@@ -6609,8 +6674,13 @@ function pvRenderModal(card){
       <label>수정P(원)<input id="pvm-point" inputmode="numeric" value="${fmt(s.point)}" placeholder="예: 120,000" onchange="pvMSave()"></label>
       <label>한줄 메모<input id="pvm-note" value="${esc(s.note||'')}" placeholder="예: 실손·건강 합산 6만원 요청" onchange="pvMSave()"></label>
     </div>
-    <div class="pv-steps">${pvStepsHtml(s)}</div></div>`;
-  box.querySelectorAll('.pv-step').forEach(x=>x.onclick=()=>{pvToggleStep(card,x.dataset.s);saveState();pvRenderModal(card);});
+    <div class="pv-steps">${pvStepsHtml(s,getBoard())}</div></div>`;
+  box.querySelectorAll('.pv-step').forEach(x=>x.onclick=()=>{
+    const b=getBoard();pvToggle(card,b,x.dataset.s);
+    const col=pvLocate(b,card);
+    if(col&&col.id!==activeColId){activeColId=col.id;document.getElementById('modal-col-label').textContent='리스트: '+col.title;}
+    renderBoard();pvRenderModal(card);
+  });
 }
 function pvMSave(){
   const card=getActiveCard();if(!card||!card.sales)return;
