@@ -2175,6 +2175,76 @@ a.wl-site:hover{text-decoration:underline}
 .wv-scope button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(9,30,66,.15)}
 .wv-chk{font-size:12px;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
 .wv-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+/* 영업 진행상황 보기 (pv-) */
+.pv-banner{border-radius:12px 12px 0 0;background:linear-gradient(100deg,#1e6f5c,#1d5fa8);color:#fff;padding:18px 22px 16px}
+.pv-banner-top{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.pv-banner h2{font-size:20px;font-weight:800;margin:0}
+.pv-flow{font-size:12.5px;opacity:.85;margin-top:6px;line-height:1.6}
+.pv-banner-tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pv-banner select{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pv-banner select option{color:#172b4d}
+.pv-banner .wv-scope{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4)}
+.pv-banner .wv-scope button{color:#fff;opacity:.8}
+.pv-banner .wv-scope button.on{background:#fff;color:#1d5fa8;opacity:1}
+.pv-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+.pv-stat{background:rgba(255,255,255,.14);border-radius:10px;padding:10px 14px}
+.pv-stat .k{font-size:11.5px;opacity:.85}
+.pv-stat .v{font-size:22px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.pv-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px 6px}
+.pv-search{flex:1;min-width:180px;border:1px solid #e1e4ea;border-radius:10px;padding:9px 13px;font:inherit;font-size:13.5px;background:#fff}
+.pv-btn{border:1px solid #cfd6e0;background:#fff;color:#42526e;border-radius:10px;padding:9px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pv-btn:hover{background:#f4f6fa}
+.pv-btn.pri{background:#0b6fd1;border-color:#0b6fd1;color:#fff}
+.pv-btn.pri:hover{background:#0a5db3}
+.pv-newform{display:none;gap:6px;align-items:center}
+.pv-newform input{border:1px solid #0b6fd1;border-radius:10px;padding:8px 12px;font:inherit;font-size:13.5px;width:150px}
+.pv-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 18px 12px;border-bottom:1px solid #eef0f3}
+.pv-tabs button{border:1px solid #e1e4ea;background:#fff;border-radius:999px;padding:5px 14px;font:inherit;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
+.pv-tabs button.on{border-color:var(--accent);color:var(--accent);background:#eef4ff}
+.pv-list{padding:2px 18px 18px}
+.pv-row{padding:16px 2px 14px;border-bottom:1px solid #eef0f3}
+.pv-row:last-child{border-bottom:none}
+.pv-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pv-name{font-size:17px;font-weight:800;color:#172b4d;cursor:pointer}
+.pv-name:hover{color:var(--accent)}
+.pv-tag{font-size:12px;font-weight:800;color:#0b6fd1}
+.pv-tag.ok{color:#0d9668}
+.pv-bd{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+.pv-sp{flex:1}
+.pv-edit{border:none;background:none;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer;padding:2px 6px}
+.pv-edit:hover{color:var(--accent);text-decoration:underline}
+.pv-meta{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px;color:#5e6c84}
+.pv-meta b{font-weight:800}
+.pv-prem{color:#172b4d}
+.pv-pt{color:#0b6fd1}
+.pv-note{color:#8a94a6}
+.pv-steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.pv-step{border:1px solid #d3d9e3;background:#fff;border-radius:9px;padding:6px 13px;font:inherit;font-size:12.5px;font-weight:700;color:#8a94a6;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.pv-step:hover{border-color:#36b37e;color:#0d7a4f}
+.pv-step.on{background:#e6f6ee;border-color:#36b37e;color:#0d7a4f}
+.pv-arr{font-style:normal;color:#b3bac6;font-size:12px}
+.pv-empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:14px;line-height:1.8}
+.pv-msec{background:#f7faf9;border:1px solid #d9ece4;border-radius:12px;padding:14px 16px;margin:14px 0}
+.pv-rm{margin-left:auto;border:none;background:none;font:inherit;font-size:12px;color:#8a94a6;cursor:pointer}
+.pv-rm:hover{color:#de350b;text-decoration:underline}
+.pv-msec .sec-hd{display:flex;align-items:center}
+.pv-mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}
+.pv-mgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#5e6c84}
+.pv-mgrid label.wide{grid-column:1/-1}
+.pv-mgrid input{border:1px solid #d3d9e3;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;font-weight:500;color:#172b4d;background:#fff}
+.pv-mgrid input:focus{outline:none;border-color:#0b6fd1}
+#pv-pick{position:fixed;inset:0;background:rgba(9,30,66,.5);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px}
+.pv-pbox{background:#fff;border-radius:14px;width:100%;max-width:520px;max-height:84vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.pv-phd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 8px;font-size:16px}
+.pv-phd button{border:none;background:none;font-size:18px;cursor:pointer;color:var(--muted)}
+.pv-psearch{margin:4px 18px 8px;border:1px solid #e1e4ea;border-radius:10px;padding:9px 13px;font:inherit;font-size:13.5px}
+.pv-pnote{margin:0 18px 6px;font-size:11.5px;color:#8a94a6}
+.pv-plist{flex:1;overflow:auto;padding:0 10px;min-height:120px}
+.pv-pitem{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px}
+.pv-pitem:hover{background:#f4f6fa}
+.pv-pitem .w{margin-left:auto;font-size:11.5px;color:#8a94a6;white-space:nowrap}
+.pv-pft{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid #eef0f3;font-size:12.5px;color:var(--muted)}
+@media (max-width:700px){.pv-stats{grid-template-columns:repeat(2,1fr)}.pv-mgrid{grid-template-columns:1fr}}
 /* 표 */
 .wv-tbl-wrap{border-radius:0 0 12px 12px}
 .wv-tbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -2515,6 +2585,7 @@ a.wl-site:hover{text-decoration:underline}
   <div class="wv-seg" id="wv-seg">
     <button data-v="board" onclick="setBoardView('board')" title="칸반 보드로 보기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2" width="3.6" height="12" rx="1"/><rect x="6.2" y="2" width="3.6" height="8" rx="1"/><rect x="10.9" y="2" width="3.6" height="10" rx="1"/></svg><span class="tx">보드</span></button>
     <button data-v="table" onclick="setBoardView('table')" title="전체 카드를 마감일 순으로 한 줄씩 보기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M1.5 6h13M1.5 10h13M6 6v8"/></svg><span class="tx">표</span></button>
+    <button data-v="sales" id="wv-sales-btn" onclick="setBoardView('sales')" title="고객별 영업 진행 단계 한눈에 보기" style="display:none"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 8.5h3l2-5 3 9 2-4h3"/></svg><span class="tx">진행상황</span></button>
     <button data-v="dash" onclick="setBoardView('dash')" title="마감 현황·진행률 한눈에 보기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 13.5V8M6.2 13.5V4M9.9 13.5V9.5M13.6 13.5V2.5"/></svg><span class="tx">대시보드</span></button>
   </div>
   <div id="filter-wrap" class="only-board-view">
@@ -2938,6 +3009,7 @@ a.wl-site:hover{text-decoration:underline}
           </div>
         </div>
         <div id="modal-contract-section"></div>
+        <div id="modal-sales-section" style="display:none"></div>
       </div>
       <div id="modal-sidebar">
         <div class="sb-sec">라벨</div>
@@ -2971,6 +3043,7 @@ a.wl-site:hover{text-decoration:underline}
         <button class="sb-btn" onclick="showModalSection('weblink-section')">🔗 웹 링크</button>
         <button class="sb-btn" onclick="showModalSection('phone-section')">📞 연락처</button>
         <button class="sb-btn" onclick="ciShow()">👤 고객정보</button>
+        <button class="sb-btn" id="pv-sb-btn" onclick="pvAddToCard()" style="display:none">📈 영업 진행</button>
         <div class="sb-sec">작업</div>
         <button class="sb-btn" onclick="copyCardLink()">🔗 카드 링크 복사</button>
         <button class="sb-btn" onclick="duplicateActiveCard()">⧉ 카드 복사</button>
@@ -6288,6 +6361,7 @@ function setBoardView(mode){
 function applyBoardView(){
   const mode=wvMode();
   document.querySelectorAll('#wv-seg button').forEach(x=>x.classList.toggle('on',x.dataset.v===mode));
+  const sbtn=document.getElementById('wv-sales-btn');if(sbtn)sbtn.style.display=pvIsSales(getBoard())?'':'none';
   const alt=mode!=='board';
   document.getElementById('board-body').classList.toggle('alt-view',alt);
   document.getElementById('board-bar').classList.toggle('alt-view',alt);
@@ -6296,7 +6370,8 @@ function applyBoardView(){
 function renderAltView(){
   const el=document.getElementById('board-alt');if(!el||!getBoard())return;
   const keep=el.scrollTop;
-  if(wvMode()==='table')wvRenderTable(el);else wvRenderDash(el);
+  const vm=wvMode();
+  if(vm==='table')wvRenderTable(el);else if(vm==='sales')pvRender(el);else wvRenderDash(el);
   el.scrollTop=keep;
   el.querySelectorAll('.wv-scope button[data-s]').forEach(x=>x.onclick=()=>{wvScope=x.dataset.s;wvSet('wv-scope',wvScope);renderAltView();});
 }
@@ -6398,6 +6473,162 @@ function wvOpenCard(bid,cid,id){
     tb.viewMode=mode==='board'?'':mode;openBoard(bid);
   }
   openModal(id,cid);
+}
+
+// ─── 영업 진행상황 (2026-12-23) ───
+// card.sales = {steps:{단계명:true}, product, premium, point, note} — 이 값이 있는 카드만 진행상황에 나와요.
+// 리스트 구성은 건드리지 않고, 카드마다 영업 단계를 따로 체크합니다.
+const PV_STEPS=['고객등록','설계','제안서발송','고객고민중','전자서명발송','확정','모니터링','증권발송'];
+const PV_TABS=[{k:'all',name:'전체'},{k:'consult',name:'상담·설계 중'},{k:'think',name:'고객고민중'},{k:'sign',name:'전자서명 진행'},{k:'done',name:'확정/완료'}];
+const PV_TAG={제안서발송:'제안서 발송',고객고민중:'고객 고민중',전자서명발송:'전자서명 발송',확정:'계약 확정',증권발송:'증권 발송'};
+let pvTab='all',pvMonth='',pvQuery='';
+function pvIsSales(b){return !!b&&(b.salesMode!==undefined?!!b.salesMode:/보험/.test(b.title||''));}
+function pvNewSales(){return {steps:{'고객등록':true},product:'',premium:0,point:0,note:''};}
+function pvLast(s){let last=-1;PV_STEPS.forEach((n,i)=>{if(s&&s.steps&&s.steps[n])last=i;});return last;}
+function pvGroup(s){const l=pvLast(s);return l>=5?'done':l===4?'sign':l>=2?'think':'consult';}
+function pvTagText(s){const l=pvLast(s);if(l<0)return '상담 중';const n=PV_STEPS[l];return PV_TAG[n]||n;}
+function pvWon(n){return (Number(n)||0).toLocaleString('ko-KR')+'원';}
+function pvNum(v){return Number(String(v).replace(/[^\d]/g,''))||0;}
+function pvStepsHtml(s){return PV_STEPS.map(n=>{const on=!!(s.steps&&s.steps[n]);return `<button type="button" class="pv-step${on?' on':''}" data-s="${n}">${on?'✓ ':''}${n}</button>`;}).join('<i class="pv-arr">→</i>');}
+function pvToggleStep(card,n){const s=card.sales;if(!s)return;s.steps=s.steps||{};if(s.steps[n])delete s.steps[n];else s.steps[n]=true;}
+function pvRows(){return wvRows().filter(r=>r.card.sales&&(wvScope==='board'||pvIsSales(r.b)));}
+function pvRowHtml({card,b,col}){
+  const s=card.sales,g=pvGroup(s),when=card.due||(card.createdAt?wvYmd(card.createdAt):'');
+  return `<div class="pv-row" data-b="${b.id}" data-c="${col.id}" data-id="${card.id}">
+    <div class="pv-top"><span class="pv-name" title="카드 열기">${esc(card.title)}</span><span class="pv-tag${g==='done'?' ok':''}">${pvTagText(s)}</span>${wvScope==='all'?`<span class="pv-bd"><span class="wv-dot" style="background:${getBoardColor(b)}"></span>${esc(b.title)} › ${esc(col.title)}</span>`:''}<span class="pv-sp"></span><button type="button" class="pv-edit">수정</button></div>
+    <div class="pv-meta">${when?`<span>📅 ${when}</span>`:''}${s.product?`<span>📋 ${esc(s.product)}</span>`:''}${s.premium?`<b class="pv-prem">💰 ${pvWon(s.premium)}</b>`:''}${s.point?`<b class="pv-pt">수정P ${pvWon(s.point)}</b>`:''}${s.note?`<span class="pv-note">📝 ${esc(s.note)}</span>`:''}</div>
+    <div class="pv-steps">${pvStepsHtml(s)}</div></div>`;
+}
+function pvVisible(rows){
+  const q=pvQuery.trim().toLowerCase();
+  let out=pvTab==='all'?rows:rows.filter(r=>pvGroup(r.card.sales)===pvTab);
+  if(q)out=out.filter(r=>[r.card.title,r.card.sales.product,r.card.sales.note,r.card.phone].some(t=>String(t||'').toLowerCase().includes(q)));
+  return out.slice().sort((a,b)=>((pvGroup(a.card.sales)==='done')-(pvGroup(b.card.sales)==='done'))||((+b.card.createdAt||0)-(+a.card.createdAt||0)));
+}
+function pvListInner(rows){
+  const vis=pvVisible(rows);
+  if(vis.length)return vis.map(pvRowHtml).join('');
+  return `<div class="pv-empty">${pvQuery?'검색 결과가 없어요':'이 단계에 해당하는 고객이 없어요'}</div>`;
+}
+function pvBindList(root){
+  root.querySelectorAll('.pv-row').forEach(r=>{
+    const open=()=>wvOpenCard(r.dataset.b,r.dataset.c,r.dataset.id);
+    r.querySelector('.pv-edit').onclick=open;r.querySelector('.pv-name').onclick=open;
+    r.querySelectorAll('.pv-step').forEach(btn=>btn.onclick=()=>{
+      const card=wvFind(r.dataset.b,r.dataset.c,r.dataset.id);if(!card)return;
+      pvToggleStep(card,btn.dataset.s);saveState();
+    });
+  });
+}
+function pvRender(el){
+  const b=getBoard(),all=wvScope==='all';
+  let rows=pvRows();const total=rows.length;
+  const months=[...new Set(rows.filter(r=>r.card.createdAt).map(r=>wvYmd(r.card.createdAt).slice(0,7)))].sort().reverse();
+  if(pvMonth&&!months.includes(pvMonth))pvMonth='';
+  if(pvMonth)rows=rows.filter(r=>r.card.createdAt&&wvYmd(r.card.createdAt).slice(0,7)===pvMonth);
+  const done=rows.filter(r=>pvGroup(r.card.sales)==='done');
+  const sum=k=>done.reduce((a,r)=>a+(Number(r.card.sales[k])||0),0);
+  const cnt={all:rows.length};PV_TABS.forEach(t=>{if(t.k!=='all')cnt[t.k]=rows.filter(r=>pvGroup(r.card.sales)===t.k).length;});
+  const monthSel=`<select id="pv-month"><option value="">전체 기간</option>${months.map(m=>`<option value="${m}"${m===pvMonth?' selected':''}>${m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('')}</select>`;
+  const stat=(k,v)=>`<div class="pv-stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  el.innerHTML=`<div class="wv-sheet">
+    <div class="pv-banner">
+      <div class="pv-banner-top"><div><h2>📋 ${all?'영업 진행상황':esc(b.title)+' 진행상황'}</h2><div class="pv-flow">${PV_STEPS.join(' → ')}</div></div>
+        <div class="pv-banner-tools">${wvScopeSeg()}${monthSel}</div></div>
+      <div class="pv-stats">${stat('전체 고객',rows.length+'명')}${stat('진행 중',(rows.length-done.length)+'명')}${stat('계약 확정/완료',done.length+'명')}${stat('확정 보험료 합계',pvWon(sum('premium')))}${stat('확정 수정P 합계',pvWon(sum('point')))}</div>
+    </div>
+    <div class="pv-bar">
+      <input class="pv-search" id="pv-q" placeholder="고객명, 상품명, 메모 검색…" value="${esc(pvQuery)}">
+      <button type="button" class="pv-btn" id="pv-pickbtn">📥 기존 카드 불러오기</button>
+      <button type="button" class="pv-btn pri" id="pv-newbtn">+ 신규 고객 등록</button>
+      <span class="pv-newform" id="pv-newform"><input id="pv-newname" placeholder="고객 이름" maxlength="40"><button type="button" class="pv-btn pri" id="pv-newok">등록</button><button type="button" class="pv-btn" id="pv-newx">✕</button></span>
+    </div>
+    <div class="pv-tabs">${PV_TABS.map(t=>`<button type="button" data-t="${t.k}" class="${pvTab===t.k?'on':''}">${t.name} (${cnt[t.k]})</button>`).join('')}</div>
+    <div class="pv-list" id="pv-list">${total?pvListInner(rows):`<div class="pv-empty">아직 영업 진행으로 관리하는 고객이 없어요.<br><b>+ 신규 고객 등록</b>으로 새로 만들거나,<br><b>기존 카드 불러오기</b>로 이 보드의 카드를 가져오세요.</div>`}</div>
+  </div>`;
+  const list=el.querySelector('#pv-list');pvBindList(list);
+  el.querySelector('#pv-month').onchange=e=>{pvMonth=e.target.value;renderAltView();};
+  el.querySelectorAll('.pv-tabs [data-t]').forEach(x=>x.onclick=()=>{pvTab=x.dataset.t;renderAltView();});
+  el.querySelector('#pv-q').oninput=e=>{pvQuery=e.target.value;list.innerHTML=pvListInner(rows);pvBindList(list);};
+  el.querySelector('#pv-pickbtn').onclick=pvOpenPicker;
+  const nb=el.querySelector('#pv-newbtn'),nf=el.querySelector('#pv-newform'),ni=el.querySelector('#pv-newname');
+  nb.onclick=()=>{nb.style.display='none';nf.style.display='inline-flex';ni.focus();};
+  el.querySelector('#pv-newx').onclick=()=>{nf.style.display='none';nb.style.display='';ni.value='';};
+  const ok=()=>{const nm=ni.value.trim();if(!nm){ni.focus();return;}pvNewCustomer(nm);};
+  el.querySelector('#pv-newok').onclick=ok;
+  ni.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape')el.querySelector('#pv-newx').click();};
+}
+function pvNewCustomer(name){
+  const b=getBoard();if(!b||!b.columns.length)return;
+  const col=b.columns[0],card=mkCard(name);card.sales=pvNewSales();
+  col.cards.unshift(card);renderBoard();openModal(card.id,col.id);
+  showToast('✅',`'${name}' 고객을 '${col.title}' 리스트에 만들었어요. 보험료·상품을 입력해 주세요.`,3200);
+}
+function pvOpenPicker(){
+  const b=getBoard();if(!b)return;
+  const items=[];b.columns.forEach(col=>(col.cards||[]).forEach(c=>{if(!c.sales)items.push({c,col});}));
+  const old=document.getElementById('pv-pick');if(old)old.remove();
+  const ov=document.createElement('div');ov.id='pv-pick';
+  ov.innerHTML=`<div class="pv-pbox"><div class="pv-phd"><b>기존 카드 불러오기</b><button type="button" class="pv-px">✕</button></div>
+    <input class="pv-psearch" placeholder="이름 검색" autocomplete="off">
+    <div class="pv-pnote">Done·완료 리스트의 카드는 '확정'까지 체크된 상태로 들어와요.</div>
+    <div class="pv-plist"></div>
+    <div class="pv-pft"><span class="pv-pcnt">0명 선택</span><button type="button" class="pv-btn pri pv-pok">진행상황에 추가</button></div></div>`;
+  document.body.appendChild(ov);
+  const sel=new Set(),box=ov.querySelector('.pv-plist'),inp=ov.querySelector('.pv-psearch'),cntEl=ov.querySelector('.pv-pcnt');
+  const close=()=>{ov.remove();document.removeEventListener('keydown',onKey);};
+  const onKey=e=>{if(e.key==='Escape')close();};
+  document.addEventListener('keydown',onKey);
+  const draw=()=>{
+    const q=inp.value.trim().toLowerCase();
+    const vis=items.filter(x=>!q||String(x.c.title).toLowerCase().includes(q));
+    box.innerHTML=vis.slice(0,150).map(x=>`<label class="pv-pitem"><input type="checkbox" data-id="${x.c.id}"${sel.has(x.c.id)?' checked':''}><span>${esc(x.c.title)}</span><span class="w">${esc(x.col.title)}</span></label>`).join('')+(vis.length>150?`<div class="pv-pnote">검색해서 좁혀 보세요 (${vis.length}장 중 150장 표시)</div>`:'')||'<div class="pv-pnote" style="padding:14px">불러올 카드가 없어요</div>';
+    box.querySelectorAll('input[data-id]').forEach(cb=>cb.onchange=()=>{if(cb.checked)sel.add(cb.dataset.id);else sel.delete(cb.dataset.id);cntEl.textContent=sel.size+'명 선택';});
+  };
+  draw();inp.oninput=draw;inp.focus();
+  ov.querySelector('.pv-px').onclick=close;
+  ov.addEventListener('mousedown',e=>{if(e.target===ov)close();});
+  ov.querySelector('.pv-pok').onclick=()=>{
+    if(!sel.size){close();return;}
+    items.forEach(({c,col})=>{if(!sel.has(c.id))return;c.sales=pvNewSales();if(c.done||wvIsDoneList(col)){PV_STEPS.slice(0,6).forEach(n=>c.sales.steps[n]=true);}});
+    saveState();close();showToast('✅',`${sel.size}명을 진행상황에 추가했어요.`,2500);
+  };
+}
+// 카드 창 안의 '영업 진행' 칸
+function pvRenderModal(card){
+  const box=document.getElementById('modal-sales-section'),btn=document.getElementById('pv-sb-btn');
+  if(btn)btn.style.display=(card&&!card.sales&&pvIsSales(getBoard()))?'':'none';
+  if(!box)return;
+  if(!card||!card.sales){box.innerHTML='';box.style.display='none';return;}
+  const s=card.sales,fmt=n=>n?Number(n).toLocaleString('ko-KR'):'';
+  box.style.display='';
+  box.innerHTML=`<div class="pv-msec"><div class="sec-hd">📈 영업 진행 <button type="button" class="pv-rm" onclick="pvRemove()">진행상황에서 빼기</button></div>
+    <div class="pv-mgrid">
+      <label>보험사·상품<input id="pvm-product" value="${esc(s.product||'')}" placeholder="예: 삼성화재 건강보험" onchange="pvMSave()"></label>
+      <label>보험료(원)<input id="pvm-premium" inputmode="numeric" value="${fmt(s.premium)}" placeholder="예: 65,000" onchange="pvMSave()"></label>
+      <label>수정P(원)<input id="pvm-point" inputmode="numeric" value="${fmt(s.point)}" placeholder="예: 120,000" onchange="pvMSave()"></label>
+      <label>한줄 메모<input id="pvm-note" value="${esc(s.note||'')}" placeholder="예: 실손·건강 합산 6만원 요청" onchange="pvMSave()"></label>
+    </div>
+    <div class="pv-steps">${pvStepsHtml(s)}</div></div>`;
+  box.querySelectorAll('.pv-step').forEach(x=>x.onclick=()=>{pvToggleStep(card,x.dataset.s);saveState();pvRenderModal(card);});
+}
+function pvMSave(){
+  const card=getActiveCard();if(!card||!card.sales)return;
+  const g=id=>document.getElementById(id).value,s=card.sales;
+  s.product=g('pvm-product').trim();s.premium=pvNum(g('pvm-premium'));s.point=pvNum(g('pvm-point'));s.note=g('pvm-note').trim();
+  document.getElementById('pvm-premium').value=s.premium?s.premium.toLocaleString('ko-KR'):'';
+  document.getElementById('pvm-point').value=s.point?s.point.toLocaleString('ko-KR'):'';
+  saveState();
+}
+function pvAddToCard(){
+  const card=getActiveCard();if(!card)return;
+  card.sales=pvNewSales();saveState();pvRenderModal(card);
+  const box=document.getElementById('modal-sales-section');if(box)setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+}
+function pvRemove(){
+  const card=getActiveCard();if(!card||!card.sales)return;
+  if(!confirm('이 카드를 영업 진행상황에서 뺄까요?\n(카드는 그대로 남아요. 입력한 보험료·단계는 사라져요.)'))return;
+  delete card.sales;saveState();pvRenderModal(card);
 }
 
 // ─── 대시보드 ───
@@ -7227,7 +7458,7 @@ function openModal(cardId,colId){
   const dew=document.getElementById('modal-desc-edit-wrap');
   document.getElementById('modal-desc-display').style.display='';dew.style.display='none';document.getElementById('desc-toolbar').classList.remove('visible');
   showDescDisplay(card.desc||'');document.getElementById('modal-desc-input').innerHTML=(card.desc||'').replace(/\n/g,'<br>');
-  renderLabelPicker(card);renderAttachments(card);renderModalCL(card);renderLocalLinks(card);renderWebLinks(card);renderPhoneSection(card);try{renderContractSection(card);}catch(e){console.error(e);}ciOpen=false;try{ciRender(card);}catch(e){console.error(e);}
+  renderLabelPicker(card);renderAttachments(card);renderModalCL(card);renderLocalLinks(card);renderWebLinks(card);renderPhoneSection(card);try{renderContractSection(card);}catch(e){console.error(e);}try{pvRenderModal(card);}catch(e){console.error(e);}ciOpen=false;try{ciRender(card);}catch(e){console.error(e);}
   document.getElementById('local-link-add-form').style.display='none';document.getElementById('local-link-add-btn').style.display='';
   document.getElementById('weblink-add-form').style.display='none';document.getElementById('weblink-add-btn').style.display='';
   updateDateSummary(card);updateGcalBtn(card.due);updateCompletedRow(card);
