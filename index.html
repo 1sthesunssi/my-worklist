@@ -3965,6 +3965,10 @@ function dsUserBusy(){
   return false;
 }
 let dsBusy=false,dsAgain=false,dsPollTimer=null,dsLastOk=Number(localStorage.getItem('ds_last_ok')||0);
+// 첫 드라이브 동기화 시도가 끝났는지(성공·실패·오프라인·미연결 모두 포함) — 이 신호 전에는 AI 자동 등록(aiAutoRun)을 실행하지 않음
+let dsBootEnded=false;const dsBootWaiters=[];
+function dsBootEnd(){if(dsBootEnded)return;dsBootEnded=true;dsBootWaiters.splice(0).forEach(fn=>{try{fn();}catch(e){}});}
+function onDsBootEnd(fn){if(dsBootEnded)fn();else dsBootWaiters.push(fn);}
 let isSyncing=false;          // 예전 코드 호환용
 function dsSetDirty(v){dsDirty=v;try{localStorage.setItem('ds_dirty',v?'1':'0');}catch(e){}}
 function dsSaveMeta(){try{localStorage.setItem('ds_file_id',dsFileId||'');localStorage.setItem('ds_version',dsVersion||'');localStorage.setItem('ds_last_ok',String(dsLastOk));}catch(e){}}
@@ -4140,10 +4144,10 @@ function dsApplyState(next){
 // ── 한 번 맞추기: 드라이브 확인 → (필요하면) 받아서 합치기 → (바뀐 게 있으면) 올리기
 async function dsSyncOnce(opts){
   opts=opts||{};
-  if(!dsEnabled)return;
+  if(!dsEnabled){dsBootEnd();return;}
   if(dsBusy){dsAgain=true;return;}
-  if(!navigator.onLine){setSyncStatus('err','인터넷 끊김');return;}
-  dsBusy=true;
+  if(!navigator.onLine){setSyncStatus('err','인터넷 끊김');dsBootEnd();return;}
+  dsBusy=true;let dsHeld=false;
   try{
     if(!dsFileId||opts.first){
       setSyncStatus('syncing','드라이브 확인 중...');
@@ -4172,6 +4176,7 @@ async function dsSyncOnce(opts){
       // (10/2) 지금 카드를 쓰는 중이면 화면을 다시 그리지 않고 잠시 뒤로 미룸 — 입력 중인 카드가 사라지던 문제
       if(dsUserBusy()){
         setSyncStatus('syncing','입력 중 · 잠시 후 맞춤');
+        dsHeld=true;   // 입력 중이라 미룬 것 — 첫 동기화 '끝'으로 치지 않음
         clearTimeout(dsBusyTimer);dsBusyTimer=setTimeout(()=>dsSyncOnce(),3000);
         return;
       }
@@ -4218,7 +4223,10 @@ async function dsSyncOnce(opts){
   }finally{
     dsBusy=false;
     if(dsAgain){dsAgain=false;setTimeout(()=>dsSyncOnce(),300);}
-    else if(dsDirty&&navigator.onLine&&driveSignedIn())setTimeout(()=>dsSyncOnce(),5000);
+    else{
+      if(!dsHeld)dsBootEnd();   // 첫 동기화(또는 이어지는 재시도)가 끝난 것으로 확정
+      if(dsDirty&&navigator.onLine&&driveSignedIn())setTimeout(()=>dsSyncOnce(),5000);
+    }
     dsUpdateModal();
   }
 }
@@ -4232,6 +4240,7 @@ async function dsInit(){
     // 이 기기에서 아직 드라이브 저장을 켜지 않았음 → 예전 Firebase 연결 흔적이 있으면 바로 안내
     setSyncStatus(null,'연결 안 됨');
     if(localStorage.getItem('ws_code'))setTimeout(openSyncModal,1200);
+    dsBootEnd();   // 드라이브 미연결 — 동기화를 기다리지 않고 AI 자동 등록을 진행할 수 있게 함
     return;
   }
   setSyncStatus('syncing','로그인 확인 중...');
@@ -11921,7 +11930,27 @@ let aiTokenClient=null,aiToken=localStorage.getItem('ai_ro_token')||null,aiToken
 const TRASH_DAYS=30;
 function trashList(){if(!Array.isArray(state.trash))state.trash=[];return state.trash;}
 function trashPurge(){const lim=Date.now()-TRASH_DAYS*864e5;const t=trashList();const keep=t.filter(x=>x&&x.card&&x.deletedAt>lim);const n=t.length-keep.length;if(n)state.trash=keep;return n;}
-function trashPut(card,board,col){trashList().unshift({card:JSON.parse(JSON.stringify(card)),boardId:board?board.id:'',boardTitle:board?board.title:'',colId:col?col.id:'',colTitle:col?col.title:'',idx:(col&&col.cards)?col.cards.findIndex(c=>c.id===card.id):-1,deletedAt:Date.now()});}
+function trashPut(card,board,col){trashList().unshift({card:JSON.parse(JSON.stringify(card)),boardId:board?board.id:'',boardTitle:board?board.title:'',colId:col?col.id:'',colTitle:col?col.title:'',idx:(col&&col.cards)?col.cards.findIndex(c=>c.id===card.id):-1,deletedAt:Date.now()});aiInboxOnTrash(card);}
+const trashHasCard=id=>(state.trash||[]).some(x=>x&&x.card&&x.card.id===id);
+// AI 카드가 휴지통으로 가면 aiInbox 에 deleted 로 기록 — aiAutoRun 이 같은 카드를 다시 만들지 않게 함. 이미 merged·deleted 로 잠긴 항목은 그대로 둠
+function aiInboxKeyOf(card){const id=String((card&&card.id)||'');if(id.indexOf('ai_')===0)return id.slice(3);const t=state.aiInbox||{};return Object.prototype.hasOwnProperty.call(t,id)?id:'';}
+function aiInboxKeyFallback(card,fn){const a=card&&card.ai;if(!a||!a.processId||!a.itemId||typeof aiCardId!=='function')return;
+  aiCardId(a.processId,a.itemId).then(cid=>{const k=String(cid||'').slice(3);if(k)fn(k);}).catch(()=>{});}
+function aiInboxOnTrash(card){
+  try{
+    const key=aiInboxKeyOf(card);
+    if(key){const st=aiStOf(key);if(!st||st==='registered')aiSetStatus(key,'deleted');return;}
+    aiInboxKeyFallback(card,k=>{const st=aiStOf(k);if(!st||st==='registered'){aiSetStatus(k,'deleted');saveState();}});   // 옛 카드: 처리번호·항목번호로 키를 구해 기록
+  }catch(e){}
+}
+// 휴지통에서 되살린 AI 카드는 aiInbox 잠금(deleted)을 registered 로 되돌림 (merged 잠금은 건드리지 않음)
+function aiInboxOnRestore(card){
+  try{
+    const key=aiInboxKeyOf(card);
+    if(key){if(aiStOf(key)==='deleted')aiSetStatus(key,'registered');return;}
+    aiInboxKeyFallback(card,k=>{if(aiStOf(k)==='deleted'){aiSetStatus(k,'registered');saveState();}});
+  }catch(e){}
+}
 function cleanCandidates(){
   const b=(typeof getBoard==='function')?getBoard():null;const out=[];let skipped=0,older=0;const today=localDateStr(new Date());
   if(!b)return {list:out,skipped,older};
@@ -12009,6 +12038,7 @@ function trashRestore(i){
   if(card.gtaskOn){card.gtaskOn=false;delete card.gtaskId;}   // 구글 할 일에서는 이미 지워졌어요
   if(typeof it.idx==='number'&&it.idx>=0)col.cards.splice(Math.min(it.idx,col.cards.length),0,card);else col.cards.unshift(card);
   t.splice(i,1);
+  aiInboxOnRestore(card);
   return {b,col};}
 function openTrashDlg(){
   const old=document.getElementById('__trashd');if(old)old.remove();
@@ -12166,11 +12196,14 @@ setTimeout(aiCleanDesc,6000);
 // 카드에 넣는 '출처 정보' (내용 아님) — 새 판이 오면 이것만 자동으로 바뀜
 function aiMeta(r,it){
   const s=r.source||{},msgs={};(s.messages||[]).forEach(m=>{if(m&&m.id)msgs[m.id]=m;});
-  return {source:aiType(r),link:s.link||'',driveFileId:s.driveFileId||'',counterpart:s.counterpart||'',callAt:s.callAt||'',startedAt:s.startedAt||'',endedAt:s.endedAt||'',
+  return {source:aiType(r),link:s.link||'',driveFileId:s.driveFileId||'',fileName:s.fileName||'',counterpart:s.counterpart||'',callAt:s.callAt||'',startedAt:s.startedAt||'',endedAt:s.endedAt||'',
     retentionUntil:s.retentionUntil||'',coverage:s.coverage||null,category:it.category||'',evidence:it.evidence||'',
     evidenceMsgs:(it.evidenceMessageIds||[]).map(id=>msgs[id]).filter(Boolean).map(m=>({at:m.at||null,receivedAt:m.receivedAt||null,from:m.from||'',kind:m.kind||''})),
     needsSourceReview:!!it.needsSourceReview,reviewReasons:Array.isArray(it.reviewReasons)?it.reviewReasons:[]};
 }
+// 새 판의 출처 정보를 카드에 반영: 새 값이 비어 있으면(null·undefined·빈 문자열) 기존 카드의 원본 정보(녹음 링크 등)를 지우지 않고 유지
+const AI_KEEP_META=['link','driveFileId','fileName','counterpart','callAt','startedAt','endedAt','retentionUntil'];
+function aiKeepMeta(a,m){AI_KEEP_META.forEach(f=>{if(!m[f]&&a[f])delete m[f];});Object.assign(a,m);return a;}
 // 카드 '내용'의 기준값 — 분석이 바뀌었는지 비교할 때만 씀
 function aiSnap(it){return {title:it.title||'(제목 없음)',desc:it.desc||'',due:/^\d{4}-\d{2}-\d{2}$/.test(it.due||'')?it.due:'',checklist:(it.checklist||[]).map(String)};}
 function aiDiff(snap,it){const s=aiSnap(it),p={};['title','desc','due','checklist'].forEach(f=>{if(aiCanon(s[f])!==aiCanon(snap[f]))p[f]=s[f];});return p;}
@@ -12183,7 +12216,7 @@ function aiSyncCards(){
     const v=Number(r.resultVersion||1);if(v<=Number(a.resultVersion||1))return;
     const it=(r.items||[]).find(i=>String(i.itemId)===String(a.itemId));
     const src=r.source||{};
-    if(it){const m=aiMeta(r,it);['link','driveFileId','counterpart','callAt','startedAt','endedAt','retentionUntil'].forEach(f=>{if(!m[f]&&a[f])delete m[f];});Object.assign(a,m);}   // 새 판에 빈 값이면 있던 원본 정보는 지우지 않음
+    if(it){aiKeepMeta(a,aiMeta(r,it));}   // 새 판에 빈 값이면 있던 원본 정보(녹음 링크 등)는 지우지 않음
     else a.missing=true;
     if(src.phone&&!k.phone)k.phone=src.phone;
     if(it&&it.withdrawn){a.withdrawn=true;delete a.pending;}
@@ -12266,7 +12299,7 @@ async function aiMergeInto(cid){
   const a=hit.card.ai=hit.card.ai||{};if(!a.snap)a.snap={title:hit.card.title,desc:'',due:hit.card.due||'',checklist:(hit.card.checklist||[]).map(c=>c.text)};
   const p=aiDiff(a.snap,x.it);
   if(Object.keys(p).length)a.pending=Object.assign({ver:Number(x.r.resultVersion||1),fromItem:String(x.it.itemId)},p);
-  Object.assign(a,aiMeta(x.r,x.it));delete a.withdrawn;
+  aiKeepMeta(a,aiMeta(x.r,x.it));delete a.withdrawn;
   aiSetStatus(x.key,'merged');saveState();
   showToast('🔁',Object.keys(p).length?`「${hit.card.title}」 카드에 바뀐 내용을 붙였어요. 카드에서 [반영]을 눌러 주세요.`:'바뀐 내용이 없어 기존 카드를 그대로 뒀어요.',4000);
   try{renderCurrentView();}catch(e){}
@@ -12518,7 +12551,7 @@ async function renderAiInbox(){
         ${mode==='open'?`<button type="button" class="ai-btn" onclick="aiMark('${x.key}','later')">나중에</button>`:''}
         <button type="button" class="ai-btn" onclick="aiMark('${x.key}','excluded')">제외</button>
         <button type="button" class="ai-btn go" onclick="aiRegister('${x.cid}')">등록</button></div>`;
-    else acts=`<div style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px">${aiFindCard(x.cid)?`<a href="#card=${x.cid}" onclick="closeAiInbox()" style="font-weight:700;color:#216e4e">✓ 카드 열기</a>`:x.st==='merged'?'<span style="color:#626f86">기존 카드에 붙임</span>':x.reg?'<span style="color:#626f86">등록했다가 지움</span>':'<span style="color:#626f86">제외함</span>'}${!aiFindCard(x.cid)?`<button type="button" class="ai-btn" style="min-height:34px" onclick="aiUndo('${x.key}')">되돌리기</button>`:''}</div>`;
+    else acts=`<div style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px">${aiFindCard(x.cid)?`<a href="#card=${x.cid}" onclick="closeAiInbox()" style="font-weight:700;color:#216e4e">✓ 카드 열기</a>`:x.st==='merged'?'<span style="color:#626f86">기존 카드에 붙임</span>':x.reg?'<span style="color:#626f86">등록했다가 지움</span>':'<span style="color:#626f86">제외함</span>'}${!aiFindCard(x.cid)&&!trashHasCard(x.cid)?`<button type="button" class="ai-btn" style="min-height:34px" onclick="aiUndo('${x.key}')">되돌리기</button>`:''}</div>`;
     const holdNote=mode==='hold'?`<div style="font-size:12.5px;color:#974f0c;font-weight:700">${HOLD[x.hold]||''}${x.hold==='replace'&&x.olds[0]&&aiFindCard(x.olds[0])?` 기존 카드: <a href="#card=${x.olds[0]}" onclick="closeAiInbox()">${esc(aiFindCard(x.olds[0]).card.title)}</a>`:''}</div>`:'';
     return `<div class="ai-card"${mode==='done'?' style="opacity:.75"':mode==='hold'?' style="border-color:#f5cd47"':''}>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="ai-tag" style="background:${inf.bg};color:${inf.fg}">AI · ${esc(inf.name)}</span>${aiCatTag(it.category)}${it.area?`<span class="ai-tag g">${esc(it.area)}</span>`:''}${it.type?`<span class="ai-tag g">${esc(it.type)}</span>`:''}${due}${rr}${aiCoverTag(x.t,src)}</div>
@@ -12587,7 +12620,16 @@ function aiOpenHash(){
 }
 window.addEventListener('hashchange',()=>{aiHashTries=0;aiOpenHash();});
 setTimeout(aiOpenHash,1500);
-setTimeout(()=>{if(aiAutoOn())aiAutoRun();else if((state.aiConfig||{}).folderId&&aiSignedIn())aiLoad().then(aiUpdateBadge);},5000);
+// AI 자동 등록은 첫 구글 드라이브 동기화가 끝난 뒤에만 실행 (낡은 로컬 상태로 [V] 카드를 다시 만들던 경주 방지).
+// 드라이브 미연결·오프라인·실패도 dsInit/dsSyncOnce 가 곧 '끝'으로 표시하므로 그때 실행되고,
+// 드라이브 첫 동기화가 오래 멈춘 경우에만 2분 안전판이 동작한다.
+let aiBootDone=false;
+function aiBootRun(){
+  if(aiBootDone)return;aiBootDone=true;
+  if(aiAutoOn())aiAutoRun();else if((state.aiConfig||{}).folderId&&aiSignedIn())aiLoad().then(aiUpdateBadge);
+}
+onDsBootEnd(()=>setTimeout(aiBootRun,800));
+setTimeout(()=>{if(!dsBootEnded)aiBootRun();},120000);
 // 테스트판 샘플 (가짜 데이터): 할 일 있는 통화 1, 할 일 없는 통화 1, 분석 실패 1
 function aiSampleResults(){return [
  {schemaVersion:3,processId:'sample_call_1006_0912',resultVersion:1,generatedAt:'2026-10-06T09:41:20+09:00',
