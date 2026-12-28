@@ -2,8 +2,8 @@
   "version": 2,
   "day_boundary": "04:00 Asia/Seoul",
   "rule": "usage = 그날(04:00~다음날 04:00 KST) 관측된 Hark 하루 사용률 최고치(%)",
-  "updated_at": "Mon 2026-12-28 3:01 AM KST (UTC+09:00)",
-  "monthly_percent": 40,
+  "updated_at": "Tue 2026-12-29 3:01 AM KST (UTC+09:00)",
+  "monthly_percent": 41,
   "monthly_resets_at": "Wed 2027-01-13 3:07 PM KST (UTC+09:00)",
   "services": {
     "hark": {
@@ -66,6 +66,9 @@
           "usage": 8
         },
         "2026-12-27": {
+          "usage": 6
+        },
+        "2026-12-28": {
           "usage": 6
         }
       }
